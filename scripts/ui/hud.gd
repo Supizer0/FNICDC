@@ -93,7 +93,7 @@ func setup(map_name: String) -> void:
 	_door_panel.visible = false
 	add_child(_door_panel)
 	var tip := Label.new()
-	tip.text = "Click the door: close / open"
+	tip.text = "Click it: close / open"
 	tip.add_theme_color_override("font_shadow_color", Color.BLACK)
 	_door_panel.add_child(tip)
 	var flash_btn := Button.new()

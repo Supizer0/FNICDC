@@ -1,12 +1,14 @@
 class_name Door
 extends Node3D
-## An office door. Two styles:
+## An office door or window. Three styles:
 ##  "slab": a steel slab that drops to close a doorway, with a hall light
 ##          and two wall buttons (top = door, bottom = light).
 ##  "wood": a hinged wooden door. Clicking the doorway from the seat makes the
 ##          guard run to it; there the door can be closed/opened by clicking
 ##          and the flashlight used on the hall beyond. With hold_to_close the
 ##          door swings open again when the guard leaves it.
+##  "awning": a window hinged at the top whose bottom tilts outward when open.
+##          Works like "wood": click it to run there, click to close/open.
 
 signal changed(door: Door)
 
@@ -37,6 +39,9 @@ var _open_sign := 1.0
 var _angle := 0.0
 var _edge := Vector3.ZERO
 var _inward := Vector3.FORWARD
+var _open_angle := 0.0
+## Feet positions the guard runs through on the way here (e.g. into a shower).
+var approach: Array[Vector3] = []
 
 
 func build(edge: Vector3, inward: Vector3, width: float, height: float, thickness: float,
@@ -77,11 +82,13 @@ func build(edge: Vector3, inward: Vector3, width: float, height: float, thicknes
 
 
 func build_wood(edge: Vector3, inward: Vector3, width: float, height: float, thickness: float,
-		wood: Material) -> void:
+		wood: Material, flip_hinge := false) -> void:
 	style = "wood"
 	_edge = edge
 	_inward = inward
 	var tangent := inward.cross(Vector3.UP).normalized()
+	if flip_hinge:
+		tangent = -tangent
 	# The hinge sits at one side of the doorway, in the middle of the wall.
 	_pivot = Node3D.new()
 	_pivot_basis = Basis(tangent, Vector3.UP, tangent.cross(Vector3.UP))
@@ -109,10 +116,55 @@ func build_wood(edge: Vector3, inward: Vector3, width: float, height: float, thi
 	# Open = swung into the room: pick the rotation direction that does that.
 	var free_dir := -tangent
 	_open_sign = 1.0 if free_dir.rotated(Vector3.UP, 0.3).dot(inward) > 0.0 else -1.0
-	_angle = deg_to_rad(OPEN_ANGLE) * _open_sign
+	_open_angle = deg_to_rad(OPEN_ANGLE) * _open_sign
+	_angle = _open_angle
 	_apply_angle()
 
 	# Invisible click target filling the doorway.
+	var along_x := absf(inward.z) > 0.5
+	var size := Vector3(width, height, thickness * 1.5) if along_x else Vector3(thickness * 1.5, height, width)
+	_make_clickable(edge + inward * (thickness * 0.5) + Vector3(0, height / 2, 0), size, "door")
+
+
+func build_awning(edge: Vector3, inward: Vector3, width: float, height: float, thickness: float,
+		frame_mat: Material, glass_mat: Material, open_degrees := 35.0) -> void:
+	style = "awning"
+	_edge = edge
+	_inward = inward
+	var tangent := inward.cross(Vector3.UP).normalized()
+	_pivot = Node3D.new()
+	_pivot_basis = Basis(tangent, Vector3.UP, tangent.cross(Vector3.UP))
+	_pivot.basis = _pivot_basis
+	_pivot.position = edge + inward * (thickness * 0.5) + Vector3(0, height, 0)
+	add_child(_pivot)
+	var f := 0.05
+	var parts := [
+		[Vector3(0, -f / 2, 0), Vector3(width, f, 0.05)],
+		[Vector3(0, -height + f / 2, 0), Vector3(width, f, 0.05)],
+		[Vector3(-width / 2 + f / 2, -height / 2, 0), Vector3(f, height, 0.05)],
+		[Vector3(width / 2 - f / 2, -height / 2, 0), Vector3(f, height, 0.05)],
+		[Vector3(0, -height / 2, 0), Vector3(width - f, height - f, 0.012)],
+	]
+	for i in parts.size():
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = parts[i][1]
+		mi.mesh = bm
+		mi.material_override = glass_mat if i == 4 else frame_mat
+		mi.position = parts[i][0]
+		_pivot.add_child(mi)
+	var handle := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.03, 0.12, 0.03)
+	handle.mesh = hm
+	handle.material_override = frame_mat
+	handle.position = Vector3(0, -height + 0.1, 0.04)
+	_pivot.add_child(handle)
+	# Open = bottom tilted outward (away from the room).
+	var lz := tangent.cross(Vector3.UP)
+	_open_angle = deg_to_rad(open_degrees) * -signf(lz.dot(-inward))
+	_angle = _open_angle
+	_apply_angle()
 	var along_x := absf(inward.z) > 0.5
 	var size := Vector3(width, height, thickness * 1.5) if along_x else Vector3(thickness * 1.5, height, width)
 	_make_clickable(edge + inward * (thickness * 0.5) + Vector3(0, height / 2, 0), size, "door")
@@ -158,7 +210,7 @@ func _process(delta: float) -> void:
 		var target := _closed_pos if closed else _open_pos
 		slab.position = slab.position.move_toward(target, SPEED * delta)
 	else:
-		var target := 0.0 if closed else deg_to_rad(OPEN_ANGLE) * _open_sign
+		var target := 0.0 if closed else _open_angle
 		var speed := 9.0 if closed else 3.0
 		if not is_equal_approx(_angle, target):
 			_angle = move_toward(_angle, target, speed * delta)
@@ -166,7 +218,10 @@ func _process(delta: float) -> void:
 
 
 func _apply_angle() -> void:
-	_pivot.basis = Basis(Vector3.UP, _angle) * _pivot_basis
+	if style == "awning":
+		_pivot.basis = _pivot_basis * Basis(Vector3.RIGHT, _angle)
+	else:
+		_pivot.basis = Basis(Vector3.UP, _angle) * _pivot_basis
 
 
 func _refresh() -> void:

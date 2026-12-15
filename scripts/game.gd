@@ -153,7 +153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var door: Door = builder.doors.get(hit.get_meta("door_id"))
 			if door == null:
 				return
-			if door.style == "wood":
+			if door.style in ["wood", "awning"]:
 				if at_door == door:
 					door.toggle_closed()
 				elif at_door == null:
@@ -167,10 +167,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _go_to_door(door: Door) -> void:
 	_going_to = door
-	var eye := door.stand_point(float(layout.get("office", {}).get("door_distance", 0.6)))
-	eye.y += float(layout.get("office", {}).get("standing_eye_height", 1.6))
-	office.go_to(eye, door.outward(), 35.0)
+	var cfg: Dictionary = layout.get("office", {})
+	var eye_h := float(cfg.get("standing_eye_height", 1.6))
+	var eye := door.stand_point(float(cfg.get("door_distance", 0.6)))
+	eye.y += eye_h
+	office.go_to(eye, door.outward(), 35.0, _eye_path(door.approach, eye_h))
 	_footsteps()
+
+
+func _eye_path(feet: Array[Vector3], eye_h: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p in feet:
+		out.append(p + Vector3(0, eye_h, 0))
+	return out
 
 
 func _return_to_seat() -> void:
@@ -178,9 +187,11 @@ func _return_to_seat() -> void:
 		return
 	if at_door.hold_to_close:
 		at_door.set_closed(false)
+	var back := _eye_path(at_door.approach, float(layout.get("office", {}).get("standing_eye_height", 1.6)))
+	back.reverse()
 	at_door = null
 	hud.show_door_panel(false)
-	office.return_to_seat()
+	office.return_to_seat(back)
 	_footsteps()
 
 

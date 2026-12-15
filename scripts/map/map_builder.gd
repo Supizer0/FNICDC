@@ -241,7 +241,10 @@ func _add_opening(op: Dictionary) -> void:
 
 	var inward := _side_normal(side) # into room A
 	var edge := Vector3(pos.x, bottom, pos.y)
-	if op.get("glass", false):
+	var awning: bool = op.has("door") and op["door"] is Dictionary and str(op["door"].get("style", "")) == "awning"
+	if awning:
+		_frame(edge, along_x, width, height)
+	if op.get("glass", false) and not awning:
 		var glass := MeshInstance3D.new()
 		var gm := BoxMesh.new()
 		gm.size = Vector3(width, height, 0.03) if along_x else Vector3(0.03, height, width)
@@ -344,12 +347,32 @@ func _add_door(op: Dictionary, ids: Array, pos: Vector2, base: float, side: Stri
 	door.id = str(op.get("id", ""))
 	door.hold_to_close = bool(cfg.get("hold_to_close", true))
 	root.add_child(door)
-	if str(cfg.get("style", "slab")) == "wood":
+	var style := str(cfg.get("style", "slab"))
+	if style == "wood":
 		door.build_wood(edge, inward, width, height, wall_thickness,
-			material(cfg.get("material", "door" if _material_defs.has("door") else "#7a5232"), Color("7a5232")))
+			material(cfg.get("material", "door" if _material_defs.has("door") else "#7a5232"), Color("7a5232")),
+			bool(cfg.get("flip_hinge", false)))
+	elif style == "awning":
+		var sill_edge := edge + Vector3(0, float(op.get("sill", 0.0)), 0)
+		door.build_awning(sill_edge, inward, width, height, wall_thickness,
+			material(cfg.get("frame", "frame" if _material_defs.has("frame") else "#e8e8e4"), Color("e8e8e4")),
+			_glass_material(), float(cfg.get("open_degrees", 35.0)))
+		door._edge = edge
 	else:
 		door.build(edge, inward, width, height, wall_thickness, button_pos, light_pos)
+	for ap in cfg.get("approach", []):
+		door.approach.append(to_point(ap, 0.0) + Vector3(0, base, 0))
 	doors[door.id] = door
+
+
+func _glass_material() -> Material:
+	if _material_defs.has("glass"):
+		return material("glass", Color("a8c8e0"))
+	var gmat := make_material(Color("a8c8e0"))
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.albedo_color.a = 0.18
+	gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return gmat
 
 
 func _nearest_edge(rect: Rect2, p: Vector2) -> String:
@@ -484,7 +507,8 @@ func _add_prop(p: Dictionary) -> void:
 			t.text = str(p.get("text", ""))
 			t.font_size = int(p.get("font_size", 64))
 			t.modulate = col if p.has("color") else Color.WHITE
-			t.pixel_size = 0.005
+			t.pixel_size = float(p.get("pixel_size", 0.005))
+			t.outline_size = int(p.get("outline", 12))
 			node = t
 		_:
 			var mi := MeshInstance3D.new()
@@ -513,4 +537,7 @@ func _add_prop(p: Dictionary) -> void:
 		node.name = str(p["name"])
 	node.position = pos
 	node.rotation_degrees.y = -float(p.get("rot", 0.0))
+	node.rotation_degrees.x = float(p.get("tilt", 0.0))
+	if p.has("scale"):
+		node.scale = to_point(p["scale"], 1.0)
 	root.add_child(node)

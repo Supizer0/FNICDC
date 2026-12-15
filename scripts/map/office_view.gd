@@ -53,24 +53,37 @@ func set_flashlight(on: bool) -> void:
 	flashlight.light_energy = (3.2 + randf_range(-0.3, 0.3)) if on else 0.0
 
 
-## Run to a spot (eye position) and face a direction; emits "arrived".
-func go_to(eye_pos: Vector3, facing: Vector3, new_range: float, duration := 0.45) -> void:
+const RUN_SPEED := 4.5 ## metres per second
+
+var _path: Array[Vector3] = []
+
+
+## Run (through optional "via" eye positions) to a spot and face a direction;
+## emits "arrived".
+func go_to(eye_pos: Vector3, facing: Vector3, new_range: float, via: Array[Vector3] = []) -> void:
 	var target_yaw := rad_to_deg(atan2(-facing.x, -facing.z))
 	target_yaw = base_yaw + wrapf(target_yaw - base_yaw, -180.0, 180.0)
-	_move(eye_pos, target_yaw, new_range, duration)
+	var pts: Array[Vector3] = via.duplicate()
+	pts.append(eye_pos)
+	_move(pts, target_yaw, new_range)
 
 
-func return_to_seat(duration := 0.45) -> void:
-	_move(_seat_pos, base_yaw + wrapf(_seat_yaw - base_yaw, -180.0, 180.0), _seat_range, duration)
+func return_to_seat(via: Array[Vector3] = []) -> void:
+	var pts: Array[Vector3] = via.duplicate()
+	pts.append(_seat_pos)
+	_move(pts, base_yaw + wrapf(_seat_yaw - base_yaw, -180.0, 180.0), _seat_range)
 
 
-func _move(pos: Vector3, target_yaw: float, new_range: float, duration: float) -> void:
+func _move(points: Array[Vector3], target_yaw: float, new_range: float) -> void:
 	if _tween:
 		_tween.kill()
 	moving = true
 	look_range = new_range
+	_path = [position]
+	_path.append_array(points)
+	var duration := maxf(0.35, _path_length() / RUN_SPEED)
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(self, "position", pos, duration)
+	_tween.tween_method(_follow_path, 0.0, 1.0, duration)
 	_tween.tween_property(self, "base_yaw", target_yaw, duration)
 	_tween.tween_property(self, "yaw", 0.0, duration)
 	_tween.chain().tween_callback(func() -> void:
@@ -108,6 +121,23 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	camera.rotation_degrees = Vector3(pitch, base_yaw + yaw, 0.0)
+
+
+func _path_length() -> float:
+	var total := 0.0
+	for i in range(1, _path.size()):
+		total += _path[i - 1].distance_to(_path[i])
+	return total
+
+
+func _follow_path(t: float) -> void:
+	var d := t * _path_length()
+	for i in range(1, _path.size()):
+		var seg := _path[i - 1].distance_to(_path[i])
+		if d <= seg or i == _path.size() - 1:
+			position = _path[i - 1].lerp(_path[i], clampf(d / maxf(seg, 0.001), 0.0, 1.0))
+			return
+		d -= seg
 
 
 ## Returns the office button under the screen position, or null.

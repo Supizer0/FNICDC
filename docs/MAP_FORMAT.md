@@ -56,7 +56,7 @@ from world space, so they line up across walls and rooms.
 ```
 
 - `pos` = the centre of the gap, on the wall between the two rooms.
-- Add `"door"` to make a player-controlled door. Two styles:
+- Add `"door"` to make a player-controlled door. Three styles:
   - `"style": "slab"` (default): a steel door with two wall buttons (door, hall
     light), placed on the `inside` room's wall on the side nearest the seat.
     Uses power while closed / lit.
@@ -64,7 +64,13 @@ from world space, so they line up across walls and rooms.
     doorway makes the guard run to it; there, clicking the door closes/opens
     it, holding F / right-click shines the flashlight, and S goes back.
     `"hold_to_close": true` (default) swings it open again when the guard
-    leaves. `"material"` picks the wood.
+    leaves. `"material"` picks the wood, `"flip_hinge": true` moves the hinge
+    to the other side.
+  - `"style": "awning"`: a top-hinged window that tilts outward (put it on a
+    one-room opening with a `sill`). Works like the wooden door: click it to
+    run there, click again to close. `"open_degrees"` sets how far it tilts.
+  - `"approach": [[x, z], ...]`: points the guard runs through to reach a
+    wood/awning door (and back, in reverse), to walk around furniture.
 - The opening's `id` can also be used as a point in enemy routes.
 - With **one** room it's an opening to the outside: a window (`"sill": 0.9`),
   a front door, or a sliding door. `"glass": true` adds a pane and frame.
@@ -108,13 +114,15 @@ Greybox placeholders until real models exist:
 | type | keys |
 | --- | --- |
 | `box` | `pos`, `size [w, h, d]`, `color`, `rot` (degrees), `emission` |
-| `cylinder` | `pos`, `radius`, `height`, `color` |
+| `cylinder` | `pos`, `radius` (`bottom_radius` for a cone), `height`, `color` |
 | `sphere` | `pos`, `radius`, `color` |
 | `light` | `pos`, `energy`, `range`, `color`, `shadows` |
-| `text` | `pos`, `text`, `font_size`, `color`, `rot` |
+| `text` | `pos`, `text`, `font_size`, `color`, `rot`, `pixel_size`, `outline` |
 | `stairs` | see below |
 
 Any box/cylinder/sphere can use `"material": "<name>"` instead of `color`.
+Any prop also takes `"tilt"` (rotation around its own x axis, e.g. -90 lays
+text flat) and `"scale": [x, y, z]`.
 
 ### stairs
 
