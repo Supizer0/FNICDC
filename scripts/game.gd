@@ -17,6 +17,7 @@ var night_over := false
 
 var _sfx: AudioStreamPlayer
 var _scream: AudioStreamPlayer
+var _room_sound: AudioStreamPlayer
 var _quit_armed := 0.0
 
 
@@ -37,7 +38,7 @@ func _ready() -> void:
 	office = OfficeView.new()
 	office.name = "OfficeView"
 	add_child(office)
-	office.setup(office_cfg)
+	office.setup(office_cfg, builder.room_y.get(str(office_cfg.get("room", "")), 0.0))
 
 	cams = CameraSystem.new()
 	cams.name = "Cameras"
@@ -65,6 +66,9 @@ func _ready() -> void:
 
 	_sfx = AudioStreamPlayer.new()
 	add_child(_sfx)
+	_room_sound = AudioStreamPlayer.new()
+	_room_sound.volume_db = -4.0
+	add_child(_room_sound)
 	_scream = AudioStreamPlayer.new()
 	_scream.stream = AudioGen.scream()
 	add_child(_scream)
@@ -148,6 +152,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_quit_armed = maxf(0.0, _quit_armed - delta)
+	# Something waiting in a sound-only room makes noise now and then.
+	for e in enemies:
+		if e.active and NightClock.running and randf() < delta / 6.0 \
+				and is_sound_only(builder.room_at(e.global_position + Vector3(0, 0.6, 0))):
+			_play_room_sound()
 
 
 # --- Events -------------------------------------------------------------------
@@ -160,8 +169,25 @@ func _on_door_changed(door: Door) -> void:
 
 
 func _on_enemy_moved(from_point: String, to_point: String) -> void:
-	if cams.is_watching(from_point) or cams.is_watching(to_point):
+	var from_room := builder.room_at(get_point(from_point))
+	var to_room := builder.room_at(get_point(to_point))
+	if cams.is_watching(from_room) or cams.is_watching(to_room):
 		cams.burst(1.0)
+	if is_sound_only(to_room):
+		_play_room_sound()
+
+
+## Rooms with "sound_only": true have no camera; you hear what's in them.
+func is_sound_only(room: String) -> bool:
+	return bool((builder.room_defs.get(room, {}) as Dictionary).get("sound_only", false))
+
+
+func _play_room_sound() -> void:
+	if dead or night_over:
+		return
+	_room_sound.stream = [AudioGen.thud(), AudioGen.creak()].pick_random()
+	_room_sound.pitch_scale = randf_range(0.8, 1.15)
+	_room_sound.play()
 
 
 func _on_hour_changed(hour: int) -> void:

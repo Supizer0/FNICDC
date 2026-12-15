@@ -39,12 +39,17 @@ static func validate(layout: Dictionary) -> PackedStringArray:
 	var point_ids := room_ids.duplicate()
 	for pid in layout.get("points", {}):
 		point_ids[pid] = true
+	for p in layout.get("props", []):
+		if p.get("type", "") == "stairs":
+			for suffix in ["_bottom", "_middle", "_top"]:
+				point_ids[str(p.get("name", "stairs")) + suffix] = true
 	for op in layout.get("openings", []):
 		for rid in op.get("rooms", []):
 			if not room_ids.has(rid):
 				problems.append("opening %s names unknown room \"%s\"" % [op.get("id", "?"), rid])
-		if op.get("rooms", []).size() != 2:
-			problems.append("opening %s must connect exactly 2 rooms" % op.get("id", "?"))
+		var n: int = op.get("rooms", []).size()
+		if n < 1 or n > 2:
+			problems.append("opening %s must list 1 room (window/outside door) or 2 rooms" % op.get("id", "?"))
 		if op.has("id"):
 			point_ids[op["id"]] = true
 	var office: Dictionary = layout.get("office", {})

@@ -36,6 +36,20 @@ static func thud() -> AudioStreamWAV:
 	return _wav(s)
 
 
+static func creak() -> AudioStreamWAV:
+	var n := int(RATE * 0.7)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var freq := 180.0 + 90.0 * sin(t * 9.0) + randf_range(-15.0, 15.0)
+		phase += freq / RATE
+		var grain := 1.0 if fmod(phase * 3.0, 1.0) < 0.15 else 0.2
+		s[i] = (fmod(phase, 1.0) * 2.0 - 1.0) * grain * 0.4 * sin(PI * t / 0.7)
+	return _wav(s)
+
+
 static func scream() -> AudioStreamWAV:
 	var n := int(RATE * 1.6)
 	var s := PackedFloat32Array()

@@ -51,8 +51,11 @@ described in [`docs/MAP_FORMAT.md`](docs/MAP_FORMAT.md).
 Preview a layout top-down without opening Godot:
 
 ```bash
-python3 tools/render_map.py maps/map1/layout.json docs/map1_preview.svg
+python3 tools/render_map.py maps/map1/layout.json docs/map1_house.svg
 ```
+
+Map 1 is **The House**, a two-floor house whose office is the upstairs
+bathroom. The old placeholder pizzeria is kept in `maps/template/` as a reference.
 
 ## Tests
 

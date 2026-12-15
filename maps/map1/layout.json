@@ -1,86 +1,122 @@
 {
-  "name": "Template Pizzeria",
-  "notes": "PLACEHOLDER layout to show how maps work. Replace with your own design.",
+  "name": "The House",
+  "notes": "Two-floor house from the first sketch. Office = 2nd floor bathroom (interior layout still to be drawn).",
   "wall_height": 3.0,
   "wall_thickness": 0.2,
-  "ambient": 0.08,
-  "fog": 0.04,
+  "ambient": 0.06,
+  "fog": 0.02,
+
+  "materials": {
+    "floor_tile": { "texture": "res://textures/floor_tile.png", "size": 1.2 },
+    "wall_white": { "texture": "res://textures/wall_tile_white.png", "size": 0.8 },
+    "wall_beige": { "texture": "res://textures/wall_tile_beige.png", "size": 0.8 },
+    "ceiling":    { "color": "#d9d6cf" },
+    "stairs":     { "texture": "res://textures/floor_tile.png", "size": 1.2, "color": "#e6e0d8" },
+    "glass":      { "color": "#a8c8e0", "opacity": 0.15, "roughness": 0.05 },
+    "frame":      { "color": "#e0ddd5" },
+    "door":       { "color": "#8a6a4a" },
+    "wood":       { "color": "#6e4c30" },
+    "grass":      { "color": "#1b2b18" }
+  },
 
   "rooms": [
-    { "id": "office",        "name": "Office",        "rect": [-3, 0, 6, 5],    "floor": "checker", "wall_color": "#55606e", "light": 0.7 },
-    { "id": "west_hall",     "name": "West Hall",     "rect": [-5, -6, 2, 10],  "floor": "#2e2c2a", "light": 0.15 },
-    { "id": "east_hall",     "name": "East Hall",     "rect": [3, -6, 2, 10],   "floor": "#2e2c2a", "light": 0.15 },
-    { "id": "dining",        "name": "Dining Area",   "rect": [-5, -14, 10, 8], "floor": "checker", "wall_color": "#6a5a7a", "light": 0.35 },
-    { "id": "stage",         "name": "Show Stage",    "rect": [-3, -18, 6, 4],  "floor": "#3b2a22", "wall_color": "#4a2f3a", "light": 0.6, "light_color": "#ffb8e0" },
-    { "id": "backstage",     "name": "Backstage",     "rect": [-9, -14, 4, 5],  "floor": "#2a2a2a", "light": 0.2 },
-    { "id": "kitchen",       "name": "Kitchen",       "rect": [5, -14, 4, 5],   "floor": "checker", "light": 0.25 },
-    { "id": "supply_closet", "name": "Supply Closet", "rect": [-8, -3, 3, 3],   "floor": "#2a2a2a", "light": 0.1 },
-    { "id": "restrooms",     "name": "Restrooms",     "rect": [5, -4, 3, 4],    "floor": "checker", "light": 0.2 }
+    { "id": "living_room", "name": "Living Room",   "level": 1, "rect": [0, 0, 7.6, 3.6],     "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.25 },
+    { "id": "corridor",    "name": "Corridor",      "level": 1, "rect": [0, 3.6, 3.6, 6.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.18 },
+    { "id": "stairwell",   "name": "Stairs",        "level": 1, "levels": [1, 2], "rect": [3.6, 3.6, 4, 4], "height": 6.0,
+      "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.3, "light_y": 3.6, "light_pos": [6.6, 5.6] },
+    { "id": "wc",          "name": "WC",            "level": 1, "rect": [3.6, 4.7, 2.5, 1.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.0 },
+    { "id": "kitchen",     "name": "Kitchen",       "level": 1, "rect": [3.6, 7.6, 4, 2.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.3, "light_pos": [5.6, 8.2] },
+
+    { "id": "bedroom",     "name": "Bedroom",       "level": 2, "y": 3, "rect": [0, 0, 7.6, 3.6],   "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.15 },
+    { "id": "hallway",     "name": "Hallway",       "level": 2, "y": 3, "rect": [2.4, 3.6, 1.2, 6.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.12 },
+    { "id": "sound_room",  "name": "Sound Room",    "level": 2, "y": 3, "rect": [0, 3.6, 2.4, 1.8], "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.0, "sound_only": true },
+    { "id": "office",      "name": "Bathroom (Office)", "level": 2, "y": 3, "rect": [0, 5.8, 2.4, 2.4], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.55, "light_color": "#f4f1ea" },
+    { "id": "empty_room",  "name": "Empty Room",    "level": 2, "y": 3, "rect": [3.6, 7.6, 2.4, 2.8], "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.0 }
   ],
 
   "openings": [
-    { "id": "west_door", "rooms": ["office", "west_hall"], "pos": [-3, 1.3], "width": 1.4, "height": 2.4, "door": { "inside": "office" } },
-    { "id": "east_door", "rooms": ["office", "east_hall"], "pos": [3, 1.3],  "width": 1.4, "height": 2.4, "door": { "inside": "office" } },
-    { "id": "west_arch", "rooms": ["dining", "west_hall"], "pos": [-4, -6],  "width": 1.6 },
-    { "id": "east_arch", "rooms": ["dining", "east_hall"], "pos": [4, -6],   "width": 1.6 },
-    { "id": "stage_front", "rooms": ["dining", "stage"],   "pos": [0, -14],  "width": 4.0, "height": 2.8 },
-    { "id": "backstage_door", "rooms": ["dining", "backstage"], "pos": [-5, -11.5], "width": 1.2 },
-    { "id": "kitchen_door",   "rooms": ["dining", "kitchen"],   "pos": [5, -11.5],  "width": 1.2 },
-    { "id": "closet_door",    "rooms": ["west_hall", "supply_closet"], "pos": [-5, -1.5], "width": 1.0 },
-    { "id": "restroom_door",  "rooms": ["east_hall", "restrooms"],     "pos": [5, -2],    "width": 1.0 }
+    { "id": "entrance_door",   "rooms": ["living_room"], "pos": [0, 1.8],   "width": 1.0, "height": 2.1, "leaf": "closed" },
+    { "id": "living_window",   "rooms": ["living_room"], "pos": [4.0, 0],   "width": 1.8, "sill": 0.9, "height": 1.2, "glass": true },
+    { "id": "living_arch",     "rooms": ["living_room", "corridor"], "pos": [1.8, 3.6], "width": 1.2, "height": 2.2 },
+    { "id": "stairs_entry",    "rooms": ["corridor", "stairwell"],   "pos": [3.6, 4.1], "width": 1.0, "height": 2.4 },
+    { "id": "wc_door",         "rooms": ["corridor", "wc"],          "pos": [3.6, 5.6], "width": 0.8, "height": 2.0, "leaf": "closed" },
+    { "id": "kitchen_door",    "rooms": ["kitchen", "corridor"],     "pos": [3.6, 8.6], "width": 0.9, "height": 2.1, "leaf": "open" },
+    { "id": "sliding_door",    "rooms": ["corridor"], "pos": [1.7, 10.4], "width": 2.6, "height": 2.2, "glass": true },
+
+    { "id": "bedroom_window",  "rooms": ["bedroom"], "pos": [4.4, 0], "width": 1.6, "sill": 0.9, "height": 1.2, "glass": true },
+    { "id": "bedroom_door",    "rooms": ["bedroom", "hallway"],     "pos": [3.0, 3.6], "width": 0.9, "height": 2.1 },
+    { "id": "stairs_landing",  "rooms": ["hallway", "stairwell"],   "pos": [3.6, 7.1], "width": 1.0, "height": 2.2 },
+    { "id": "sound_room_door", "rooms": ["sound_room", "hallway"],  "pos": [2.4, 4.5], "width": 0.8, "height": 2.1 },
+    { "id": "office_door",     "rooms": ["office", "hallway"],      "pos": [2.4, 7.0], "width": 0.9, "height": 2.1, "door": { "inside": "office" } },
+    { "id": "empty_room_door", "rooms": ["empty_room", "hallway"],  "pos": [3.6, 9.0], "width": 0.9, "height": 2.1 }
   ],
 
-  "office": { "room": "office", "seat": [0, 3.6], "facing": 0, "look_range": 70, "eye_height": 1.45, "fov": 75 },
+  "office": { "room": "office", "seat": [0.9, 7.0], "facing": 90, "look_range": 80, "eye_height": 1.2, "fov": 75 },
 
   "points": {
-    "stage_left":    [-1.5, 0.6, -16.4],
-    "stage_right":   [1.5, 0.6, -16.4],
-    "west_door_out": [-4, 1.2],
-    "east_door_out": [4, 1.2]
+    "corridor_stairs": [2.6, 0, 4.3],
+    "hall_north":      [3.0, 3, 4.2],
+    "office_door_out": [3.0, 3, 7.0]
   },
 
   "cameras": [
-    { "id": "1A", "name": "Show Stage",     "room": "stage",         "pos": [0, 2.7, -12.5],   "look_at": [0, 1.2, -16.5] },
-    { "id": "1B", "name": "Dining Area",    "room": "dining",        "pos": [4.6, 2.7, -6.4],  "look_at": [-2, 0.4, -11] },
-    { "id": "1C", "name": "Backstage",      "room": "backstage",     "pos": [-8.6, 2.6, -9.4], "look_at": [-6.5, 0.6, -12.5] },
-    { "id": "2A", "name": "West Hall",      "room": "west_hall",     "pos": [-4.4, 2.7, -5.6], "look_at": [-4, 0.4, 2] },
-    { "id": "2B", "name": "W. Hall Corner", "room": "west_hall",     "pos": [-4, 2.7, 3.6],    "look_at": [-4, 0.8, -0.5] },
-    { "id": "3",  "name": "Supply Closet",  "room": "supply_closet", "pos": [-7.6, 2.6, -0.4], "look_at": [-6, 0.4, -2.5] },
-    { "id": "4A", "name": "East Hall",      "room": "east_hall",     "pos": [4.4, 2.7, -5.6],  "look_at": [4, 0.4, 2] },
-    { "id": "4B", "name": "E. Hall Corner", "room": "east_hall",     "pos": [4, 2.7, 3.6],     "look_at": [4, 0.8, -0.5] },
-    { "id": "6",  "name": "Kitchen",        "room": "kitchen",       "pos": [8.6, 2.6, -9.4],  "look_at": [6.5, 0.6, -12.5] },
-    { "id": "7",  "name": "Restrooms",      "room": "restrooms",     "pos": [7.6, 2.6, -0.4],  "look_at": [6, 0.4, -2.5] }
+    { "id": "1-1", "name": "Living Room",         "room": "living_room", "pos": [7.3, 2.7, 3.3], "look_at": [1.0, 0.8, 1.2] },
+    { "id": "1-2", "name": "Corridor (Stairs)",   "room": "corridor",    "pos": [0.25, 2.7, 4.7], "look_at": [3.6, 0.9, 5.0] },
+    { "id": "1-3", "name": "Corridor (Back)",     "room": "corridor",    "pos": [0.5, 2.7, 7.6], "look_at": [2.6, 0.6, 10.2] },
+    { "id": "2-1", "name": "Bedroom",             "room": "bedroom",     "pos": [7.3, 5.7, 3.3], "look_at": [4.3, 3.5, 0.4] }
   ],
 
   "props": [
-    { "name": "desk",       "type": "box",  "pos": [0, 0.4, 2.3],    "size": [2.6, 0.8, 0.9], "color": "#4a3324" },
-    { "name": "monitor",    "type": "box",  "pos": [0.5, 1.05, 2.2], "size": [0.6, 0.45, 0.1], "color": "#111418", "emission": 0.4 },
-    { "name": "fan",        "type": "cylinder", "pos": [-0.7, 0.95, 2.2], "radius": 0.15, "height": 0.3, "color": "#333333" },
-    { "name": "desk_lamp",  "type": "light", "pos": [0, 1.4, 2.0], "energy": 0.6, "range": 3.0, "color": "#ffcf8a" },
-    { "name": "stage",      "type": "box",  "pos": [0, 0.3, -16.4],  "size": [5.6, 0.6, 3.2], "color": "#3d2a1f" },
-    { "name": "table_1",    "type": "box",  "pos": [-2.5, 0.4, -9],  "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
-    { "name": "table_2",    "type": "box",  "pos": [2.5, 0.4, -9],   "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
-    { "name": "table_3",    "type": "box",  "pos": [-2.5, 0.4, -12], "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
-    { "name": "table_4",    "type": "box",  "pos": [2.5, 0.4, -12],  "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
-    { "name": "poster",     "type": "text", "pos": [0, 2.2, 0.22],   "text": "LET'S PARTY!", "color": "#ffcc33", "font_size": 72, "rot": 0 }
+    { "name": "stairs", "type": "stairs", "material": "stairs", "start": [3.6, 4.1], "heading": 90, "width": 1.0, "rise": 3.0,
+      "segments": [ { "straight": 2.0 }, { "turn": 180, "radius": 1.5 }, { "straight": 2.0 } ] },
+    { "name": "stair_core", "type": "box", "pos": [4.85, 4.5, 5.6], "size": [2.5, 3.0, 1.8], "material": "wall_white" },
+
+    { "name": "couch_seat",  "type": "box", "pos": [4.0, 0.25, 0.7],  "size": [2.2, 0.5, 0.85], "color": "#cdb999" },
+    { "name": "couch_back",  "type": "box", "pos": [4.0, 0.65, 0.35], "size": [2.2, 0.8, 0.25], "color": "#c4af8e" },
+    { "name": "couch_arm_l", "type": "box", "pos": [2.95, 0.4, 0.7],  "size": [0.2, 0.8, 0.85], "color": "#c4af8e" },
+    { "name": "couch_arm_r", "type": "box", "pos": [5.05, 0.4, 0.7],  "size": [0.2, 0.8, 0.85], "color": "#c4af8e" },
+    { "name": "table_top",   "type": "cylinder", "pos": [3.8, 0.62, 1.9], "radius": 0.4, "height": 0.04, "material": "wood" },
+    { "name": "table_leg",   "type": "cylinder", "pos": [3.8, 0.3, 1.9],  "radius": 0.05, "height": 0.6, "material": "wood" },
+    { "name": "chair_seat",  "type": "box", "pos": [4.6, 0.22, 2.3], "size": [0.45, 0.06, 0.45], "material": "wood" },
+    { "name": "chair_back",  "type": "box", "pos": [4.6, 0.5, 2.5],  "size": [0.45, 0.55, 0.05], "material": "wood" },
+    { "name": "chair_base",  "type": "box", "pos": [4.6, 0.1, 2.3],  "size": [0.4, 0.2, 0.4], "material": "wood" },
+    { "name": "tv_stand",    "type": "box", "pos": [5.6, 0.25, 3.15], "size": [1.4, 0.5, 0.4], "color": "#2a2522" },
+    { "name": "tv",          "type": "box", "pos": [5.6, 0.9, 3.3],  "size": [1.2, 0.7, 0.06], "color": "#0b0c10", "emission": 0.05 },
+
+    { "name": "fridge",      "type": "box", "pos": [4.45, 0.9, 8.05], "size": [0.7, 1.8, 0.6], "color": "#d8d8d4" },
+    { "name": "stove",       "type": "box", "pos": [7.05, 0.45, 8.05], "size": [0.7, 0.9, 0.6], "color": "#3a3a3c" },
+    { "name": "stove_top",   "type": "box", "pos": [7.05, 0.91, 8.05], "size": [0.68, 0.02, 0.58], "color": "#111111" },
+
+    { "name": "wc_toilet",   "type": "box", "pos": [5.6, 0.2, 5.6], "size": [0.4, 0.4, 0.6], "color": "#efefef" },
+
+    { "name": "bed_frame",   "type": "box", "pos": [6.6, 3.25, 1.25], "size": [1.6, 0.5, 2.1], "material": "wood" },
+    { "name": "bed_duvet",   "type": "box", "pos": [6.6, 3.57, 1.35], "size": [1.56, 0.14, 1.9], "color": "#8f9ab3" },
+    { "name": "bed_pillow",  "type": "box", "pos": [6.6, 3.62, 0.45], "size": [1.3, 0.14, 0.4], "color": "#e8e6e0" },
+    { "name": "headboard",   "type": "box", "pos": [6.6, 3.6, 0.25],  "size": [1.6, 1.2, 0.08], "material": "wood" },
+    { "name": "locker",      "type": "box", "pos": [0.55, 4.0, 1.8],  "size": [0.6, 2.0, 1.0], "color": "#7a6a55" },
+    { "name": "locker_gap",  "type": "box", "pos": [0.86, 4.0, 1.8],  "size": [0.02, 1.9, 0.02], "color": "#1a1510" },
+
+    { "name": "office_sink", "type": "box", "pos": [1.2, 3.8, 6.1], "size": [0.6, 0.15, 0.4], "color": "#efefef" },
+    { "name": "office_mirror", "type": "box", "pos": [1.2, 4.5, 5.92], "size": [0.6, 0.8, 0.03], "color": "#9fb3c0", "emission": 0.05 },
+
+    { "name": "ground",      "type": "box", "pos": [4, -0.15, 5], "size": [60, 0.1, 60], "material": "grass" },
+    { "name": "sidewalk",    "type": "box", "pos": [4, -0.06, -2.6], "size": [60, 0.1, 2.0], "color": "#4a4a4a" },
+    { "name": "street",      "type": "box", "pos": [4, -0.09, -7.0], "size": [60, 0.04, 6.0], "color": "#18181a" },
+    { "name": "lamp_pole",   "type": "cylinder", "pos": [5, 2.5, -3.4], "radius": 0.07, "height": 5.0, "color": "#2a2a2a" },
+    { "name": "lamp_bulb",   "type": "sphere", "pos": [5, 4.9, -3.4], "radius": 0.18, "color": "#ffbb66", "emission": 6.0 },
+    { "name": "lamp_light",  "type": "light", "pos": [5, 4.7, -3.4], "energy": 3.0, "range": 14.0, "color": "#ffb060" },
+    { "name": "backyard_light", "type": "light", "pos": [2, 3.0, 13.5], "energy": 0.3, "range": 6.0, "color": "#7f8fb0", "shadows": false }
   ],
 
   "power": { "enabled": true, "start": 100, "drain_per_usage": 0.1 },
 
   "enemies": [
     {
-      "id": "rabbit", "name": "Placeholder Rabbit", "type": "roamer",
-      "color": "#5b4a9e", "eye_color": "#ff3030", "height": 2.0,
-      "route": ["stage_left", "backstage", "dining", "west_hall", "supply_closet", "west_door_out"],
-      "attack_door": "west_door", "retreat_to": 2,
-      "ai_by_hour": [0, 3, 5, 7, 9, 11], "night_bonus": 2, "move_interval": 5.0
-    },
-    {
-      "id": "bird", "name": "Placeholder Bird", "type": "roamer",
-      "color": "#c9a227", "eye_color": "#ffffff", "height": 1.9,
-      "route": ["stage_right", "dining", "kitchen", "dining", "east_hall", "restrooms", "east_door_out"],
-      "attack_door": "east_door", "retreat_to": 1,
-      "ai_by_hour": [0, 0, 4, 6, 9, 12], "night_bonus": 2, "move_interval": 4.6
+      "id": "intruder", "name": "Placeholder Intruder", "type": "roamer",
+      "color": "#3c3c44", "eye_color": "#ff3030", "height": 1.9,
+      "route": ["living_room", "corridor_stairs", "stairs_middle", "stairs_top", "hall_north", "sound_room", "hall_north", "office_door_out"],
+      "attack_door": "office_door", "retreat_to": 2,
+      "ai_by_hour": [1, 3, 5, 7, 9, 11], "night_bonus": 2, "move_interval": 5.0
     }
   ]
 }

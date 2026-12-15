@@ -133,8 +133,8 @@ func _build_ui(builder: MapBuilder, office_room: String, defs: Array) -> void:
 
 	var panel := Panel.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	panel.offset_left = -400
-	panel.offset_top = -300
+	panel.offset_left = -560
+	panel.offset_top = -320
 	panel.offset_right = -20
 	panel.offset_bottom = -20
 	panel.self_modulate = Color(0, 0, 0, 0.6)
@@ -147,5 +147,5 @@ func _build_ui(builder: MapBuilder, office_room: String, defs: Array) -> void:
 	_map.offset_right = -8
 	_map.offset_bottom = -8
 	panel.add_child(_map)
-	_map.setup(builder.rooms, office_room, defs)
+	_map.setup(builder, office_room, defs)
 	_map.camera_selected.connect(select)

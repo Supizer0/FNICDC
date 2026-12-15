@@ -14,10 +14,10 @@ var pitch := 0.0
 
 
 ## office: the "office" object from layout.json.
-func setup(office: Dictionary) -> void:
+func setup(office: Dictionary, floor_y := 0.0) -> void:
 	var seat: Array = office.get("seat", [0, 0])
 	var eye := float(office.get("eye_height", 1.45))
-	position = MapBuilder.to_point(seat, eye)
+	position = MapBuilder.to_point(seat, eye) + Vector3(0, floor_y, 0)
 	base_yaw = -float(office.get("facing", 0.0)) # compass degrees: 0 = north, 90 = east
 	look_range = float(office.get("look_range", 70.0))
 	camera = Camera3D.new()

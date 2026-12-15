@@ -1,0 +1,86 @@
+{
+  "name": "Template Pizzeria",
+  "notes": "PLACEHOLDER layout to show how maps work. Replace with your own design.",
+  "wall_height": 3.0,
+  "wall_thickness": 0.2,
+  "ambient": 0.08,
+  "fog": 0.04,
+
+  "rooms": [
+    { "id": "office",        "name": "Office",        "rect": [-3, 0, 6, 5],    "floor": "checker", "wall_color": "#55606e", "light": 0.7 },
+    { "id": "west_hall",     "name": "West Hall",     "rect": [-5, -6, 2, 10],  "floor": "#2e2c2a", "light": 0.15 },
+    { "id": "east_hall",     "name": "East Hall",     "rect": [3, -6, 2, 10],   "floor": "#2e2c2a", "light": 0.15 },
+    { "id": "dining",        "name": "Dining Area",   "rect": [-5, -14, 10, 8], "floor": "checker", "wall_color": "#6a5a7a", "light": 0.35 },
+    { "id": "stage",         "name": "Show Stage",    "rect": [-3, -18, 6, 4],  "floor": "#3b2a22", "wall_color": "#4a2f3a", "light": 0.6, "light_color": "#ffb8e0" },
+    { "id": "backstage",     "name": "Backstage",     "rect": [-9, -14, 4, 5],  "floor": "#2a2a2a", "light": 0.2 },
+    { "id": "kitchen",       "name": "Kitchen",       "rect": [5, -14, 4, 5],   "floor": "checker", "light": 0.25 },
+    { "id": "supply_closet", "name": "Supply Closet", "rect": [-8, -3, 3, 3],   "floor": "#2a2a2a", "light": 0.1 },
+    { "id": "restrooms",     "name": "Restrooms",     "rect": [5, -4, 3, 4],    "floor": "checker", "light": 0.2 }
+  ],
+
+  "openings": [
+    { "id": "west_door", "rooms": ["office", "west_hall"], "pos": [-3, 1.3], "width": 1.4, "height": 2.4, "door": { "inside": "office" } },
+    { "id": "east_door", "rooms": ["office", "east_hall"], "pos": [3, 1.3],  "width": 1.4, "height": 2.4, "door": { "inside": "office" } },
+    { "id": "west_arch", "rooms": ["dining", "west_hall"], "pos": [-4, -6],  "width": 1.6 },
+    { "id": "east_arch", "rooms": ["dining", "east_hall"], "pos": [4, -6],   "width": 1.6 },
+    { "id": "stage_front", "rooms": ["dining", "stage"],   "pos": [0, -14],  "width": 4.0, "height": 2.8 },
+    { "id": "backstage_door", "rooms": ["dining", "backstage"], "pos": [-5, -11.5], "width": 1.2 },
+    { "id": "kitchen_door",   "rooms": ["dining", "kitchen"],   "pos": [5, -11.5],  "width": 1.2 },
+    { "id": "closet_door",    "rooms": ["west_hall", "supply_closet"], "pos": [-5, -1.5], "width": 1.0 },
+    { "id": "restroom_door",  "rooms": ["east_hall", "restrooms"],     "pos": [5, -2],    "width": 1.0 }
+  ],
+
+  "office": { "room": "office", "seat": [0, 3.6], "facing": 0, "look_range": 70, "eye_height": 1.45, "fov": 75 },
+
+  "points": {
+    "stage_left":    [-1.5, 0.6, -16.4],
+    "stage_right":   [1.5, 0.6, -16.4],
+    "west_door_out": [-4, 1.2],
+    "east_door_out": [4, 1.2]
+  },
+
+  "cameras": [
+    { "id": "1A", "name": "Show Stage",     "room": "stage",         "pos": [0, 2.7, -12.5],   "look_at": [0, 1.2, -16.5] },
+    { "id": "1B", "name": "Dining Area",    "room": "dining",        "pos": [4.6, 2.7, -6.4],  "look_at": [-2, 0.4, -11] },
+    { "id": "1C", "name": "Backstage",      "room": "backstage",     "pos": [-8.6, 2.6, -9.4], "look_at": [-6.5, 0.6, -12.5] },
+    { "id": "2A", "name": "West Hall",      "room": "west_hall",     "pos": [-4.4, 2.7, -5.6], "look_at": [-4, 0.4, 2] },
+    { "id": "2B", "name": "W. Hall Corner", "room": "west_hall",     "pos": [-4, 2.7, 3.6],    "look_at": [-4, 0.8, -0.5] },
+    { "id": "3",  "name": "Supply Closet",  "room": "supply_closet", "pos": [-7.6, 2.6, -0.4], "look_at": [-6, 0.4, -2.5] },
+    { "id": "4A", "name": "East Hall",      "room": "east_hall",     "pos": [4.4, 2.7, -5.6],  "look_at": [4, 0.4, 2] },
+    { "id": "4B", "name": "E. Hall Corner", "room": "east_hall",     "pos": [4, 2.7, 3.6],     "look_at": [4, 0.8, -0.5] },
+    { "id": "6",  "name": "Kitchen",        "room": "kitchen",       "pos": [8.6, 2.6, -9.4],  "look_at": [6.5, 0.6, -12.5] },
+    { "id": "7",  "name": "Restrooms",      "room": "restrooms",     "pos": [7.6, 2.6, -0.4],  "look_at": [6, 0.4, -2.5] }
+  ],
+
+  "props": [
+    { "name": "desk",       "type": "box",  "pos": [0, 0.4, 2.3],    "size": [2.6, 0.8, 0.9], "color": "#4a3324" },
+    { "name": "monitor",    "type": "box",  "pos": [0.5, 1.05, 2.2], "size": [0.6, 0.45, 0.1], "color": "#111418", "emission": 0.4 },
+    { "name": "fan",        "type": "cylinder", "pos": [-0.7, 0.95, 2.2], "radius": 0.15, "height": 0.3, "color": "#333333" },
+    { "name": "desk_lamp",  "type": "light", "pos": [0, 1.4, 2.0], "energy": 0.6, "range": 3.0, "color": "#ffcf8a" },
+    { "name": "stage",      "type": "box",  "pos": [0, 0.3, -16.4],  "size": [5.6, 0.6, 3.2], "color": "#3d2a1f" },
+    { "name": "table_1",    "type": "box",  "pos": [-2.5, 0.4, -9],  "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
+    { "name": "table_2",    "type": "box",  "pos": [2.5, 0.4, -9],   "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
+    { "name": "table_3",    "type": "box",  "pos": [-2.5, 0.4, -12], "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
+    { "name": "table_4",    "type": "box",  "pos": [2.5, 0.4, -12],  "size": [2.5, 0.8, 1], "color": "#d8d4cc" },
+    { "name": "poster",     "type": "text", "pos": [0, 2.2, 0.22],   "text": "LET'S PARTY!", "color": "#ffcc33", "font_size": 72, "rot": 0 }
+  ],
+
+  "power": { "enabled": true, "start": 100, "drain_per_usage": 0.1 },
+
+  "enemies": [
+    {
+      "id": "rabbit", "name": "Placeholder Rabbit", "type": "roamer",
+      "color": "#5b4a9e", "eye_color": "#ff3030", "height": 2.0,
+      "route": ["stage_left", "backstage", "dining", "west_hall", "supply_closet", "west_door_out"],
+      "attack_door": "west_door", "retreat_to": 2,
+      "ai_by_hour": [0, 3, 5, 7, 9, 11], "night_bonus": 2, "move_interval": 5.0
+    },
+    {
+      "id": "bird", "name": "Placeholder Bird", "type": "roamer",
+      "color": "#c9a227", "eye_color": "#ffffff", "height": 1.9,
+      "route": ["stage_right", "dining", "kitchen", "dining", "east_hall", "restrooms", "east_door_out"],
+      "attack_door": "east_door", "retreat_to": 1,
+      "ai_by_hour": [0, 0, 4, 6, 9, 12], "night_bonus": 2, "move_interval": 4.6
+    }
+  ]
+}

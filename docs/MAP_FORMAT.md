@@ -11,18 +11,42 @@ y = height above the floor. One grid square in the preview is 1 m.
 | `name` | Shown in the HUD. |
 | `wall_height`, `wall_thickness` | Default 3.0 / 0.2 m. |
 | `ambient`, `fog` | Overall darkness (lower ambient = darker), fog density. |
+| `materials` | Named materials (textures/colours) that rooms and props can use. |
 | `rooms`, `openings`, `office`, `points`, `cameras`, `props`, `power`, `enemies` | See below. |
+
+## materials
+
+```json
+"materials": {
+  "floor_tile": { "texture": "res://textures/floor_tile.png", "size": 1.2 },
+  "wall_white": { "texture": "res://textures/wall_tile_white.png", "size": 0.8 },
+  "glass":      { "color": "#a8c8e0", "opacity": 0.15 }
+}
+```
+
+`size` = how many metres one copy of the texture covers. Optional: `color`
+(tint), `roughness`, `metallic`, `emission`, `opacity`. Textures are projected
+from world space, so they line up across walls and rooms.
 
 ## rooms
 
 ```json
-{ "id": "west_hall", "name": "West Hall", "rect": [-5, -6, 2, 10],
-  "floor": "checker", "wall_color": "#55606e", "light": 0.15, "light_color": "#ffd9a8" }
+{ "id": "bedroom", "name": "Bedroom", "level": 2, "y": 3, "rect": [0, 0, 7.6, 3.6],
+  "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.15 }
 ```
 
 - `rect` = `[x, z, width, depth]`; x, z is the north-west corner.
 - Rooms that share a wall should touch exactly (one room's edge = the other's).
-- `floor`: a colour, or `"checker"`. `light`: ceiling light brightness (0 = dark).
+- `floor`, `walls`, `ceiling`: a material name, a colour, or `"checker"`.
+- `y` = floor elevation (0 = ground floor, 3 = first floor up with 3 m walls).
+  `height` = wall height (a stairwell spanning two floors uses 6).
+- `level` = which floor panel the room is drawn on (mini-map, blueprint);
+  `levels: [1, 2]` shows it on several (stairwells).
+- `light`: ceiling light brightness (0 = no light). `light_color`,
+  `light_pos: [x, z]` and `light_y` (height above the floor) move it.
+- `sound_only: true` = no camera; when an enemy enters or lingers there, the
+  office hears it.
+- A room may sit inside another (the WC inside the stairwell).
 
 ## openings (doorways)
 
@@ -35,6 +59,11 @@ y = height above the floor. One grid square in the preview is 1 m.
 - Add `"door"` to make a player-controlled door. Buttons and a hall light are
   placed automatically on the `inside` room's wall, on the side nearest the seat.
 - The opening's `id` can also be used as a point in enemy routes.
+- With **one** room it's an opening to the outside: a window (`"sill": 0.9`),
+  a front door, or a sliding door. `"glass": true` adds a pane and frame.
+- `"leaf": "closed"` / `"open"` adds a decorative (non-player) door.
+- The opening starts at the higher of the two rooms' floors, so a
+  stairwell-to-upstairs-hallway opening is automatically on the upper floor.
 
 ## office
 
@@ -71,6 +100,22 @@ Greybox placeholders until real models exist:
 | `sphere` | `pos`, `radius`, `color` |
 | `light` | `pos`, `energy`, `range`, `color`, `shadows` |
 | `text` | `pos`, `text`, `font_size`, `color`, `rot` |
+| `stairs` | see below |
+
+Any box/cylinder/sphere can use `"material": "<name>"` instead of `color`.
+
+### stairs
+
+Drawn like a turtle walking: start point, heading, then straight runs and turns.
+
+```json
+{ "name": "stairs", "type": "stairs", "material": "stairs", "start": [3.6, 4.1],
+  "heading": 90, "width": 1.0, "rise": 3.0,
+  "segments": [ { "straight": 2.0 }, { "turn": 180, "radius": 1.5 }, { "straight": 2.0 } ] }
+```
+
+`heading` is a compass direction; positive `turn` = clockwise. This creates
+the points `stairs_bottom`, `stairs_middle` and `stairs_top` for enemy routes.
 
 ## power
 
