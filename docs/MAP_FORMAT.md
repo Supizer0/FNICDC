@@ -10,7 +10,7 @@ y = height above the floor. One grid square in the preview is 1 m.
 | --- | --- |
 | `name` | Shown in the HUD. |
 | `wall_height`, `wall_thickness` | Default 3.0 / 0.2 m. |
-| `ambient`, `fog` | Overall darkness (lower ambient = darker), fog density. |
+| `ambient`, `fog`, `fog_color` | Overall darkness (0 = pitch black where no light reaches), fog density and colour. |
 | `materials` | Named materials (textures/colours) that rooms and props can use. |
 | `rooms`, `openings`, `office`, `points`, `cameras`, `props`, `power`, `enemies` | See below. |
 
@@ -43,7 +43,7 @@ from world space, so they line up across walls and rooms.
 - `level` = which floor panel the room is drawn on (mini-map, blueprint);
   `levels: [1, 2]` shows it on several (stairwells).
 - `light`: ceiling light brightness (0 = no light). `light_color`,
-  `light_pos: [x, z]` and `light_y` (height above the floor) move it.
+  `light_pos: [x, z]`, `light_y` (height above the floor) and `light_range`.
 - `sound_only: true` = no camera; when an enemy enters or lingers there, the
   office hears it.
 - A room may sit inside another (the WC inside the stairwell).
@@ -56,8 +56,15 @@ from world space, so they line up across walls and rooms.
 ```
 
 - `pos` = the centre of the gap, on the wall between the two rooms.
-- Add `"door"` to make a player-controlled door. Buttons and a hall light are
-  placed automatically on the `inside` room's wall, on the side nearest the seat.
+- Add `"door"` to make a player-controlled door. Two styles:
+  - `"style": "slab"` (default): a steel door with two wall buttons (door, hall
+    light), placed on the `inside` room's wall on the side nearest the seat.
+    Uses power while closed / lit.
+  - `"style": "wood"`: a hinged wooden door, open by default. Clicking the
+    doorway makes the guard run to it; there, clicking the door closes/opens
+    it, holding F / right-click shines the flashlight, and S goes back.
+    `"hold_to_close": true` (default) swings it open again when the guard
+    leaves. `"material"` picks the wood.
 - The opening's `id` can also be used as a point in enemy routes.
 - With **one** room it's an opening to the outside: a window (`"sill": 0.9`),
   a front door, or a sliding door. `"glass": true` adds a pane and frame.
@@ -70,6 +77,9 @@ from world space, so they line up across walls and rooms.
 ```json
 { "room": "office", "seat": [0, 3.6], "facing": 0, "look_range": 70, "eye_height": 1.45, "fov": 75 }
 ```
+
+For wooden doors: `door_distance` (how far inside the door the guard stands,
+default 0.6) and `standing_eye_height` (default 1.6).
 
 `facing` is a compass direction: 0 = north, 90 = east, 180 = south, 270 = west.
 `look_range` = how far (in degrees) the player can turn each way.
@@ -87,6 +97,8 @@ Every room is also a point (its centre), and so is every opening.
 ```
 
 `room` decides which enemy movements cause a static burst on that camera.
+Every camera has a light the player can hold on (F / right-click / the
+monitor's LIGHT button); `light_range` and `light_angle` tune it.
 The monitor's mini-map is drawn from your rooms automatically.
 
 ## props

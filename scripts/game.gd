@@ -19,6 +19,9 @@ var _sfx: AudioStreamPlayer
 var _scream: AudioStreamPlayer
 var _room_sound: AudioStreamPlayer
 var _quit_armed := 0.0
+## The wooden door the guard is standing at (null = in the seat).
+var at_door: Door = null
+var _going_to: Door = null
 
 
 func _ready() -> void:
@@ -55,6 +58,8 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(str(layout.get("name", "Map %d" % (slot + 1))))
 	power.changed.connect(hud.set_power)
+	hud.back_pressed.connect(_return_to_seat)
+	office.arrived.connect(_on_office_arrived)
 
 	for d in layout.get("enemies", []):
 		var e := Enemy.create(d)
@@ -137,21 +142,63 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if dead or night_over:
 		return
-	if event.is_action_pressed("toggle_monitor") and not power.is_out():
+	if event.is_action_pressed("toggle_monitor") and not power.is_out() \
+			and at_door == null and not office.moving:
 		cams.toggle()
-	elif event.is_action_pressed("interact") and not cams.is_open and not power.is_out():
+	elif event.is_action_pressed("back") and at_door != null:
+		_return_to_seat()
+	elif event.is_action_pressed("interact") and not cams.is_open and not office.moving:
 		var hit := office.pick(get_viewport().get_mouse_position())
 		if hit and hit.has_meta("door_id"):
 			var door: Door = builder.doors.get(hit.get_meta("door_id"))
-			if door:
+			if door == null:
+				return
+			if door.style == "wood":
+				if at_door == door:
+					door.toggle_closed()
+				elif at_door == null:
+					_go_to_door(door)
+			elif not power.is_out():
 				if hit.get_meta("action") == "door":
 					door.toggle_closed()
 				else:
 					door.toggle_light()
 
 
+func _go_to_door(door: Door) -> void:
+	_going_to = door
+	var eye := door.stand_point(float(layout.get("office", {}).get("door_distance", 0.6)))
+	eye.y += float(layout.get("office", {}).get("standing_eye_height", 1.6))
+	office.go_to(eye, door.outward(), 35.0)
+	_footsteps()
+
+
+func _return_to_seat() -> void:
+	if at_door == null or office.moving:
+		return
+	if at_door.hold_to_close:
+		at_door.set_closed(false)
+	at_door = null
+	hud.show_door_panel(false)
+	office.return_to_seat()
+	_footsteps()
+
+
+func _on_office_arrived() -> void:
+	at_door = _going_to
+	_going_to = null
+	hud.show_door_panel(at_door != null and not dead)
+
+
+func _footsteps() -> void:
+	_sfx.stream = AudioGen.thud()
+	_sfx.pitch_scale = 1.8
+	_sfx.play()
+
+
 func _process(delta: float) -> void:
 	_quit_armed = maxf(0.0, _quit_armed - delta)
+	_update_lights()
 	# Something waiting in a sound-only room makes noise now and then.
 	for e in enemies:
 		if e.active and NightClock.running and randf() < delta / 6.0 \
@@ -161,10 +208,23 @@ func _process(delta: float) -> void:
 
 # --- Events -------------------------------------------------------------------
 
+## Flashlight at the door / camera light on the monitor, while held.
+func _update_lights() -> void:
+	var held := (Input.is_action_pressed("flashlight") or hud.flash_button_held
+		or cams.light_button_held) and not power.is_out() and not dead and not night_over
+	var torch := held and at_door != null and not office.moving
+	office.set_flashlight(torch)
+	cams.set_light(held and cams.is_open)
+	power.set_source("flashlight", torch)
+	power.set_source("cam_light", cams.is_light_on())
+
+
 func _on_door_changed(door: Door) -> void:
-	power.set_source("door:" + door.id, door.closed)
-	power.set_source("light:" + door.id, door.light_on)
-	_sfx.stream = AudioGen.thud() if door.slab.position.y > 0 else AudioGen.click()
+	if door.style == "slab":
+		power.set_source("door:" + door.id, door.closed)
+		power.set_source("light:" + door.id, door.light_on)
+	_sfx.pitch_scale = 1.0
+	_sfx.stream = AudioGen.thud() if door.closed else AudioGen.creak()
 	_sfx.play()
 
 
@@ -198,9 +258,10 @@ func _on_hour_changed(hour: int) -> void:
 func _on_power_out() -> void:
 	cams.close()
 	for door: Door in builder.doors.values():
-		door.set_closed(false)
-		door.set_light(false)
-		door.locked = true
+		if door.style == "slab": # wooden doors still work by hand
+			door.set_closed(false)
+			door.set_light(false)
+			door.locked = true
 	for light: OmniLight3D in builder.room_lights.values():
 		light.visible = false
 	hud.show_message("POWER OUT", 3.0)
@@ -215,6 +276,7 @@ func _on_enemy_attack(enemy: Enemy) -> void:
 		return
 	dead = true
 	cams.close()
+	hud.show_door_panel(false)
 	office.enabled = false
 	for e in enemies:
 		e.active = false
@@ -264,7 +326,7 @@ func _setup_environment() -> void:
 	env.ambient_light_energy = float(layout.get("ambient", 0.08))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.05, 0.06)
+	env.fog_light_color = MapBuilder.to_color(layout.get("fog_color"), Color(0.05, 0.05, 0.06))
 	env.fog_density = float(layout.get("fog", 0.04))
 	env.glow_enabled = true
 	var we := WorldEnvironment.new()

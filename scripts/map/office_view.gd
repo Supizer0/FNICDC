@@ -5,8 +5,16 @@ extends Node3D
 
 const BUTTON_LAYER := 2
 
+signal arrived
+
 var camera: Camera3D
+var flashlight: SpotLight3D
 var enabled := true
+var moving := false
+var _seat_pos := Vector3.ZERO
+var _seat_yaw := 0.0
+var _seat_range := 70.0
+var _tween: Tween
 var base_yaw := 0.0
 var look_range := 70.0
 var yaw := 0.0
@@ -25,7 +33,49 @@ func setup(office: Dictionary, floor_y := 0.0) -> void:
 	camera.near = 0.05
 	add_child(camera)
 	camera.make_current()
+	_seat_pos = position
+	_seat_yaw = base_yaw
+	_seat_range = look_range
+
+	flashlight = SpotLight3D.new()
+	flashlight.position = Vector3(0.15, -0.15, 0)
+	flashlight.spot_range = 10.0
+	flashlight.spot_angle = 24.0
+	flashlight.spot_attenuation = 0.6
+	flashlight.light_color = Color("fff4dc")
+	flashlight.light_energy = 0.0
+	flashlight.shadow_enabled = true
+	camera.add_child(flashlight)
 	_apply()
+
+
+func set_flashlight(on: bool) -> void:
+	flashlight.light_energy = (3.2 + randf_range(-0.3, 0.3)) if on else 0.0
+
+
+## Run to a spot (eye position) and face a direction; emits "arrived".
+func go_to(eye_pos: Vector3, facing: Vector3, new_range: float, duration := 0.45) -> void:
+	var target_yaw := rad_to_deg(atan2(-facing.x, -facing.z))
+	target_yaw = base_yaw + wrapf(target_yaw - base_yaw, -180.0, 180.0)
+	_move(eye_pos, target_yaw, new_range, duration)
+
+
+func return_to_seat(duration := 0.45) -> void:
+	_move(_seat_pos, base_yaw + wrapf(_seat_yaw - base_yaw, -180.0, 180.0), _seat_range, duration)
+
+
+func _move(pos: Vector3, target_yaw: float, new_range: float, duration: float) -> void:
+	if _tween:
+		_tween.kill()
+	moving = true
+	look_range = new_range
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_property(self, "position", pos, duration)
+	_tween.tween_property(self, "base_yaw", target_yaw, duration)
+	_tween.tween_property(self, "yaw", 0.0, duration)
+	_tween.chain().tween_callback(func() -> void:
+		moving = false
+		arrived.emit())
 
 
 func make_current() -> void:
@@ -45,6 +95,12 @@ func _process(delta: float) -> void:
 	if absf(nx) > 0.15:
 		t = signf(nx) * (absf(nx) - 0.15) / 0.85
 	var k := 1.0 - exp(-6.0 * delta)
+	if moving:
+		# Head bob while running.
+		camera.position.y = sin(Time.get_ticks_msec() * 0.025) * 0.04
+		_apply()
+		return
+	camera.position.y = lerpf(camera.position.y, 0.0, k)
 	yaw = lerpf(yaw, -t * look_range, k)
 	pitch = lerpf(pitch, -clampf((m.y - 0.5) * 2.0, -1.0, 1.0) * 8.0, k)
 	_apply()

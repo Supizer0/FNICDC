@@ -178,7 +178,7 @@ func _add_room(r: Dictionary) -> void:
 	light.name = "Light_" + id
 	var lp: Array = r.get("light_pos", [c.x, c.y])
 	light.position = Vector3(float(lp[0]), y + float(r.get("light_y", h - 0.3)), float(lp[1]))
-	light.omni_range = maxf(rect.size.x, rect.size.y) * 0.8 + 1.5
+	light.omni_range = float(r.get("light_range", maxf(rect.size.x, rect.size.y) * 0.8 + 1.5))
 	light.light_energy = energy
 	light.light_color = to_color(r.get("light_color"), Color("ffd9a8"))
 	light.shadow_enabled = true
@@ -342,8 +342,13 @@ func _add_door(op: Dictionary, ids: Array, pos: Vector2, base: float, side: Stri
 	var door := Door.new()
 	door.name = "Door_" + str(op.get("id", ""))
 	door.id = str(op.get("id", ""))
+	door.hold_to_close = bool(cfg.get("hold_to_close", true))
 	root.add_child(door)
-	door.build(edge, inward, width, height, wall_thickness, button_pos, light_pos)
+	if str(cfg.get("style", "slab")) == "wood":
+		door.build_wood(edge, inward, width, height, wall_thickness,
+			material(cfg.get("material", "door" if _material_defs.has("door") else "#7a5232"), Color("7a5232")))
+	else:
+		door.build(edge, inward, width, height, wall_thickness, button_pos, light_pos)
 	doors[door.id] = door
 
 

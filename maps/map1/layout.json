@@ -3,8 +3,9 @@
   "notes": "Two-floor house from the first sketch. Office = 2nd floor bathroom (interior layout still to be drawn).",
   "wall_height": 3.0,
   "wall_thickness": 0.2,
-  "ambient": 0.06,
+  "ambient": 0.0,
   "fog": 0.02,
+  "fog_color": "#000000",
 
   "materials": {
     "floor_tile": { "texture": "res://textures/floor_tile.png", "size": 1.2 },
@@ -15,23 +16,24 @@
     "glass":      { "color": "#a8c8e0", "opacity": 0.15, "roughness": 0.05 },
     "frame":      { "color": "#e0ddd5" },
     "door":       { "color": "#8a6a4a" },
+    "office_door": { "color": "#7a5232", "roughness": 0.7 },
     "wood":       { "color": "#6e4c30" },
     "grass":      { "color": "#1b2b18" }
   },
 
   "rooms": [
-    { "id": "living_room", "name": "Living Room",   "level": 1, "rect": [0, 0, 7.6, 3.6],     "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.25 },
-    { "id": "corridor",    "name": "Corridor",      "level": 1, "rect": [0, 3.6, 3.6, 6.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.18 },
+    { "id": "living_room", "name": "Living Room",   "level": 1, "rect": [0, 0, 7.6, 3.6],     "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0 },
+    { "id": "corridor",    "name": "Corridor",      "level": 1, "rect": [0, 3.6, 3.6, 6.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0 },
     { "id": "stairwell",   "name": "Stairs",        "level": 1, "levels": [1, 2], "rect": [3.6, 3.6, 4, 4], "height": 6.0,
-      "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.3, "light_y": 3.6, "light_pos": [6.6, 5.6] },
-    { "id": "wc",          "name": "WC",            "level": 1, "rect": [3.6, 4.7, 2.5, 1.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.0 },
-    { "id": "kitchen",     "name": "Kitchen",       "level": 1, "rect": [3.6, 7.6, 4, 2.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.3, "light_pos": [5.6, 8.2] },
+      "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0 },
+    { "id": "wc",          "name": "WC",            "level": 1, "rect": [3.6, 4.7, 2.5, 1.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0 },
+    { "id": "kitchen",     "name": "Kitchen",       "level": 1, "rect": [3.6, 7.6, 4, 2.8],   "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0 },
 
-    { "id": "bedroom",     "name": "Bedroom",       "level": 2, "y": 3, "rect": [0, 0, 7.6, 3.6],   "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.15 },
-    { "id": "hallway",     "name": "Hallway",       "level": 2, "y": 3, "rect": [2.4, 3.6, 1.2, 6.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.12 },
+    { "id": "bedroom",     "name": "Bedroom",       "level": 2, "y": 3, "rect": [0, 0, 7.6, 3.6],   "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0 },
+    { "id": "hallway",     "name": "Hallway",       "level": 2, "y": 3, "rect": [2.4, 3.6, 1.2, 6.8], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0 },
     { "id": "sound_room",  "name": "Sound Room",    "level": 2, "y": 3, "rect": [0, 3.6, 2.4, 1.8], "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.0, "sound_only": true },
-    { "id": "office",      "name": "Bathroom (Office)", "level": 2, "y": 3, "rect": [0, 5.8, 2.4, 2.4], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.55, "light_color": "#f4f1ea" },
-    { "id": "empty_room",  "name": "Empty Room",    "level": 2, "y": 3, "rect": [3.6, 7.6, 2.4, 2.8], "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0.0 }
+    { "id": "office",      "name": "Bathroom (Office)", "level": 2, "y": 3, "rect": [0, 5.8, 2.4, 2.4], "floor": "floor_tile", "walls": "wall_white", "ceiling": "ceiling", "light": 0.45, "light_range": 2.1, "light_pos": [0.9, 7.0], "light_color": "#f4f1ea" },
+    { "id": "empty_room",  "name": "Empty Room",    "level": 2, "y": 3, "rect": [3.6, 7.6, 2.4, 2.8], "floor": "floor_tile", "walls": "wall_beige", "ceiling": "ceiling", "light": 0 }
   ],
 
   "openings": [
@@ -47,11 +49,12 @@
     { "id": "bedroom_door",    "rooms": ["bedroom", "hallway"],     "pos": [3.0, 3.6], "width": 0.9, "height": 2.1 },
     { "id": "stairs_landing",  "rooms": ["hallway", "stairwell"],   "pos": [3.6, 7.1], "width": 1.0, "height": 2.2 },
     { "id": "sound_room_door", "rooms": ["sound_room", "hallway"],  "pos": [2.4, 4.5], "width": 0.8, "height": 2.1 },
-    { "id": "office_door",     "rooms": ["office", "hallway"],      "pos": [2.4, 7.0], "width": 0.9, "height": 2.1, "door": { "inside": "office" } },
+    { "id": "office_door",     "rooms": ["office", "hallway"],      "pos": [2.4, 7.0], "width": 0.9, "height": 2.1, "door": { "inside": "office", "style": "wood", "material": "office_door", "hold_to_close": true } },
     { "id": "empty_room_door", "rooms": ["empty_room", "hallway"],  "pos": [3.6, 9.0], "width": 0.9, "height": 2.1 }
   ],
 
-  "office": { "room": "office", "seat": [0.9, 7.0], "facing": 90, "look_range": 80, "eye_height": 1.2, "fov": 75 },
+  "office": { "room": "office", "seat": [0.6, 7.0], "facing": 90, "look_range": 80, "eye_height": 1.2, "fov": 75,
+              "door_distance": 0.55, "standing_eye_height": 1.6 },
 
   "points": {
     "corridor_stairs": [2.6, 0, 4.3],

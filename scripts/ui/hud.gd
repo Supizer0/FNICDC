@@ -14,6 +14,11 @@ var _flash: ColorRect
 var _overlay: ColorRect
 var _overlay_label: Label
 var _msg_time := 0.0
+var _door_panel: HBoxContainer
+## Set while the on-screen FLASHLIGHT button is held.
+var flash_button_held := false
+
+signal back_pressed
 
 
 func setup(map_name: String) -> void:
@@ -75,7 +80,33 @@ func setup(map_name: String) -> void:
 	hint.offset_right = -24
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.modulate = Color(1, 1, 1, 0.5)
-	hint.text = "Mouse: look · Click: buttons · Space: cameras · Hold V: talk · Wheel: walkie volume · Middle-click: walkie on/off"
+	hint.text = "Mouse: look · Click: door/buttons · Space: cameras · F/right-click: light · Hold V: talk · Wheel: walkie volume · Middle-click: walkie on/off"
+
+	_door_panel = HBoxContainer.new()
+	_door_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_door_panel.offset_left = -300
+	_door_panel.offset_right = 300
+	_door_panel.offset_top = -120
+	_door_panel.offset_bottom = -76
+	_door_panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	_door_panel.add_theme_constant_override("separation", 14)
+	_door_panel.visible = false
+	add_child(_door_panel)
+	var tip := Label.new()
+	tip.text = "Click the door: close / open"
+	tip.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_door_panel.add_child(tip)
+	var flash_btn := Button.new()
+	flash_btn.text = "FLASHLIGHT (hold F)"
+	flash_btn.focus_mode = Control.FOCUS_NONE
+	flash_btn.button_down.connect(func() -> void: flash_button_held = true)
+	flash_btn.button_up.connect(func() -> void: flash_button_held = false)
+	_door_panel.add_child(flash_btn)
+	var back_btn := Button.new()
+	back_btn.text = "BACK (S)"
+	back_btn.focus_mode = Control.FOCUS_NONE
+	back_btn.pressed.connect(func() -> void: back_pressed.emit())
+	_door_panel.add_child(back_btn)
 
 	_message = _label(Vector2.ZERO, 40)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -96,6 +127,12 @@ func setup(map_name: String) -> void:
 
 func set_power(percent: float, usage: int) -> void:
 	_power.text = "Power left: %d%%\nUsage: %s" % [ceili(percent), "█".repeat(usage)]
+
+
+func show_door_panel(on: bool) -> void:
+	_door_panel.visible = on
+	if not on:
+		flash_button_held = false
 
 
 func show_message(text: String, seconds := 3.0) -> void:

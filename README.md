@@ -24,8 +24,10 @@ picks **Map 1/2/3** in the lobby, then the host starts the night.
 | Input | Action |
 | --- | --- |
 | Mouse to screen edges | Look left/right in the office |
-| Left click | Press office buttons (red = door, white = hall light) |
-| Space | Camera monitor up/down |
+| Left click | Click the office door to run to it; at the door, click it to close/open |
+| Hold F / right-click | Flashlight (at the door) or camera light (on the monitor) |
+| S | Step back from the door to your seat |
+| Space | Camera monitor up/down (from the seat) |
 | Hold **V** | Talk on the walkie |
 | Mouse wheel | Walkie volume (scroll to 0 = walkie off) |
 | Middle click | Walkie on/off |

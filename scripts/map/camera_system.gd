@@ -26,6 +26,9 @@ var _static_mat: ShaderMaterial
 var _name_label: Label
 var _map: CamMap
 var _burst := 0.0
+var _light_on := false
+## Set while the monitor's on-screen LIGHT button is held.
+var light_button_held := false
 
 
 func setup(defs: Array, builder: MapBuilder, office_room: String, view: OfficeView) -> void:
@@ -37,7 +40,16 @@ func setup(defs: Array, builder: MapBuilder, office_room: String, view: OfficeVi
 		var pos := MapBuilder.to_point(d["pos"], 2.6)
 		var target := MapBuilder.to_point(d["look_at"], 0.8)
 		cam.look_at_from_position(pos, target)
+		var lamp := SpotLight3D.new()
+		lamp.spot_range = float(d.get("light_range", 12.0))
+		lamp.spot_angle = float(d.get("light_angle", 40.0))
+		lamp.spot_attenuation = 0.7
+		lamp.light_color = Color("e8f0ff")
+		lamp.light_energy = 0.0
+		lamp.shadow_enabled = true
+		cam.add_child(lamp)
 		cams.append({
+			"light": lamp,
 			"id": str(d.get("id", "")),
 			"name": str(d.get("name", "")),
 			"room": str(d.get("room", _room_at(builder, pos))),
@@ -55,9 +67,25 @@ func open() -> void:
 	opened_changed.emit(true)
 
 
+## The selected camera's light (hold to use).
+func set_light(on: bool) -> void:
+	on = on and is_open
+	if on and not _light_on:
+		burst(0.3)
+	_light_on = on
+	for i in cams.size():
+		var lamp: SpotLight3D = cams[i]["light"]
+		lamp.light_energy = (3.5 + randf_range(-0.5, 0.5)) if (on and i == current) else 0.0
+
+
+func is_light_on() -> bool:
+	return _light_on
+
+
 func close() -> void:
 	if not is_open:
 		return
+	set_light(false)
 	is_open = false
 	_ui.visible = false
 	office_view.make_current()
@@ -75,6 +103,7 @@ func select(index: int) -> void:
 	if cams.is_empty():
 		return
 	current = clampi(index, 0, cams.size() - 1)
+	set_light(_light_on)
 	var c: Dictionary = cams[current]
 	(c["camera"] as Camera3D).make_current()
 	_name_label.text = "CAM %s   %s" % [c["id"], c["name"]]
@@ -149,3 +178,15 @@ func _build_ui(builder: MapBuilder, office_room: String, defs: Array) -> void:
 	panel.add_child(_map)
 	_map.setup(builder, office_room, defs)
 	_map.camera_selected.connect(select)
+
+	var light_btn := Button.new()
+	light_btn.text = "LIGHT  (hold F / right-click)"
+	light_btn.focus_mode = Control.FOCUS_NONE
+	light_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	light_btn.offset_left = -560
+	light_btn.offset_right = -320
+	light_btn.offset_top = -366
+	light_btn.offset_bottom = -330
+	light_btn.button_down.connect(func() -> void: light_button_held = true)
+	light_btn.button_up.connect(func() -> void: light_button_held = false)
+	_ui.add_child(light_btn)
