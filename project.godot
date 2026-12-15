@@ -1,0 +1,38 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="FNICDC"
+config/description="Co-op night-shift horror for up to 3 players."
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.5", "Forward Plus")
+
+[audio]
+
+driver/enable_input=true
+
+[autoload]
+
+Controls="*res://scripts/autoload/controls.gd"
+Net="*res://scripts/autoload/net.gd"
+NightClock="*res://scripts/autoload/night_clock.gd"
+Walkie="*res://scripts/autoload/walkie.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=1

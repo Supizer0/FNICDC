@@ -1,0 +1,79 @@
+class_name AudioGen
+extends RefCounted
+## Procedurally generated placeholder sounds, so the project needs no audio
+## files yet. Swap any of these for real recordings later.
+
+const RATE := 22050
+
+
+static func squelch() -> AudioStreamWAV:
+	var n := int(RATE * 0.16)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / n
+		s[i] = randf_range(-1.0, 1.0) * 0.5 * (1.0 - t) * (1.0 - t)
+	return _wav(s)
+
+
+static func click() -> AudioStreamWAV:
+	var n := int(RATE * 0.03)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / n
+		s[i] = (sin(i * 0.9) * 0.6 + randf_range(-0.3, 0.3)) * exp(-t * 8.0)
+	return _wav(s)
+
+
+static func thud() -> AudioStreamWAV:
+	var n := int(RATE * 0.35)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		s[i] = (sin(TAU * 55.0 * t) * 0.9 + randf_range(-0.2, 0.2)) * exp(-t * 14.0)
+	return _wav(s)
+
+
+static func scream() -> AudioStreamWAV:
+	var n := int(RATE * 1.6)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var freq := 900.0 + 500.0 * sin(t * 37.0) - t * 250.0
+		phase += freq / RATE
+		var saw := fmod(phase, 1.0) * 2.0 - 1.0
+		s[i] = clampf((saw * 0.7 + randf_range(-0.6, 0.6)) * 1.4, -1.0, 1.0) * minf(1.0, (1.6 - t) * 3.0)
+	return _wav(s)
+
+
+static func hum() -> AudioStreamWAV:
+	var n := RATE * 2
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var brown := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		brown = clampf(brown + randf_range(-0.02, 0.02), -0.5, 0.5) * 0.995
+		s[i] = brown * 0.5 + sin(TAU * 60.0 * t) * 0.06 + sin(TAU * 120.0 * t) * 0.03
+	return _wav(s, true)
+
+
+static func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i in samples.size():
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = samples.size()
+	return w

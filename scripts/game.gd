@@ -1,0 +1,246 @@
+extends Node3D
+## One player's night. Builds this player's map from maps/mapN/layout.json
+## and runs the office, doors, cameras, power and enemies. Time itself comes
+## from NightClock, which the host keeps the same for every player.
+
+const RETURN_DELAY := 6.0
+
+var layout: Dictionary = {}
+var builder: MapBuilder
+var office: OfficeView
+var cams: CameraSystem
+var power: PowerSystem
+var hud: Hud
+var enemies: Array[Enemy] = []
+var dead := false
+var night_over := false
+
+var _sfx: AudioStreamPlayer
+var _scream: AudioStreamPlayer
+var _quit_armed := 0.0
+
+
+func _ready() -> void:
+	var slot := Net.get_local_slot()
+	layout = MapLoader.load_layout(MapLoader.layout_path_for_slot(slot))
+	_setup_environment()
+
+	var map_root := Node3D.new()
+	map_root.name = "Map"
+	add_child(map_root)
+	builder = MapBuilder.new()
+	builder.build(layout, map_root)
+	for door: Door in builder.doors.values():
+		door.changed.connect(_on_door_changed)
+
+	var office_cfg: Dictionary = layout.get("office", {})
+	office = OfficeView.new()
+	office.name = "OfficeView"
+	add_child(office)
+	office.setup(office_cfg)
+
+	cams = CameraSystem.new()
+	cams.name = "Cameras"
+	add_child(cams)
+	cams.setup(layout.get("cameras", []), builder, str(office_cfg.get("room", "")), office)
+	cams.opened_changed.connect(func(o: bool) -> void: power.set_source("monitor", o))
+
+	power = PowerSystem.new()
+	add_child(power)
+	power.setup(layout.get("power", {}))
+	power.depleted.connect(_on_power_out)
+
+	hud = Hud.new()
+	add_child(hud)
+	hud.setup(str(layout.get("name", "Map %d" % (slot + 1))))
+	power.changed.connect(hud.set_power)
+
+	for d in layout.get("enemies", []):
+		var e := Enemy.create(d)
+		add_child(e)
+		e.setup(d, self)
+		e.moved.connect(_on_enemy_moved)
+		e.attacked.connect(_on_enemy_attack)
+		enemies.append(e)
+
+	_sfx = AudioStreamPlayer.new()
+	add_child(_sfx)
+	_scream = AudioStreamPlayer.new()
+	_scream.stream = AudioGen.scream()
+	add_child(_scream)
+	var hum := AudioStreamPlayer.new()
+	hum.stream = AudioGen.hum()
+	hum.volume_db = -18.0
+	add_child(hum)
+	hum.play()
+
+	NightClock.hour_changed.connect(_on_hour_changed)
+	NightClock.night_finished.connect(_on_night_finished)
+	Net.night_failed.connect(_on_everyone_gone)
+	Walkie.set_in_game(true)
+
+	hud.show_message("NIGHT %d" % Net.night, 3.0)
+	if Net.is_online():
+		Net.report_loaded()
+	else:
+		NightClock.start_night(Net.seconds_per_hour) # solo test (e.g. F6 in the editor)
+
+
+func _exit_tree() -> void:
+	Walkie.set_in_game(false)
+	NightClock.stop()
+
+
+# --- Queries used by enemies --------------------------------------------------
+
+func get_point(id: String) -> Vector3:
+	return builder.points.get(id, Vector3.ZERO)
+
+
+func get_seat() -> Vector3:
+	return office.global_position
+
+
+func is_door_closed(id: String) -> bool:
+	var d: Door = builder.doors.get(id)
+	return d != null and d.closed
+
+
+# --- Input -------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	# Walkie works everywhere, even over the camera UI and after death.
+	if event.is_action_pressed("walkie_volume_up"):
+		Walkie.step_volume(1)
+	elif event.is_action_pressed("walkie_volume_down"):
+		Walkie.step_volume(-1)
+	elif event.is_action_pressed("walkie_power"):
+		Walkie.toggle_power()
+	elif event.is_action_pressed("push_to_talk"):
+		Walkie.set_transmitting(true)
+	elif event.is_action_released("push_to_talk"):
+		Walkie.set_transmitting(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu"):
+		if _quit_armed > 0.0:
+			Net.leave()
+			get_tree().change_scene_to_file(Net.MENU_SCENE)
+		else:
+			_quit_armed = 2.0
+			hud.show_message("Press Esc again to leave", 2.0)
+		return
+	if dead or night_over:
+		return
+	if event.is_action_pressed("toggle_monitor") and not power.is_out():
+		cams.toggle()
+	elif event.is_action_pressed("interact") and not cams.is_open and not power.is_out():
+		var hit := office.pick(get_viewport().get_mouse_position())
+		if hit and hit.has_meta("door_id"):
+			var door: Door = builder.doors.get(hit.get_meta("door_id"))
+			if door:
+				if hit.get_meta("action") == "door":
+					door.toggle_closed()
+				else:
+					door.toggle_light()
+
+
+func _process(delta: float) -> void:
+	_quit_armed = maxf(0.0, _quit_armed - delta)
+
+
+# --- Events -------------------------------------------------------------------
+
+func _on_door_changed(door: Door) -> void:
+	power.set_source("door:" + door.id, door.closed)
+	power.set_source("light:" + door.id, door.light_on)
+	_sfx.stream = AudioGen.thud() if door.slab.position.y > 0 else AudioGen.click()
+	_sfx.play()
+
+
+func _on_enemy_moved(from_point: String, to_point: String) -> void:
+	if cams.is_watching(from_point) or cams.is_watching(to_point):
+		cams.burst(1.0)
+
+
+func _on_hour_changed(hour: int) -> void:
+	if hour > 0 and hour < NightClock.END_HOUR:
+		hud.show_message(NightClock.get_time_string(), 2.0)
+
+
+func _on_power_out() -> void:
+	cams.close()
+	for door: Door in builder.doors.values():
+		door.set_closed(false)
+		door.set_light(false)
+		door.locked = true
+	for light: OmniLight3D in builder.room_lights.values():
+		light.visible = false
+	hud.show_message("POWER OUT", 3.0)
+	# Something comes for you in the dark unless 6 AM arrives first.
+	await get_tree().create_timer(randf_range(10.0, 20.0)).timeout
+	if not dead and not night_over and not enemies.is_empty():
+		_on_enemy_attack(enemies.pick_random())
+
+
+func _on_enemy_attack(enemy: Enemy) -> void:
+	if dead or night_over:
+		return
+	dead = true
+	cams.close()
+	office.enabled = false
+	for e in enemies:
+		e.active = false
+	# Jumpscare: the enemy appears right in front of your face.
+	var cam := office.camera
+	enemy.global_position = cam.global_position - cam.global_basis.z * 0.9 - Vector3(0, 1.6, 0)
+	enemy.look_at(Vector3(cam.global_position.x, enemy.global_position.y, cam.global_position.z), Vector3.UP)
+	_scream.play()
+	hud.flash(Color(1, 0, 0, 0.6))
+	await get_tree().create_timer(1.6).timeout
+	hud.show_overlay("YOU DIED\n%s got you\n\nYour team can still hear you on the walkie." % enemy.enemy_name)
+	if Net.is_online():
+		Net.report_status("dead")
+
+
+func _on_night_finished() -> void:
+	if night_over:
+		return
+	night_over = true
+	for e in enemies:
+		e.active = false
+	cams.close()
+	if dead:
+		hud.show_overlay("6 AM\nYour team made it without you.")
+	else:
+		hud.show_overlay("6 AM\nYou survived Night %d" % Net.night, Color(0, 0, 0, 0.9))
+	Net.on_night_survived()
+	await get_tree().create_timer(RETURN_DELAY).timeout
+	Net.return_to_lobby()
+
+
+func _on_everyone_gone() -> void:
+	if night_over:
+		return
+	night_over = true
+	hud.show_overlay("GAME OVER\nNo one made it to 6 AM.", Color(0.15, 0, 0, 0.95))
+	await get_tree().create_timer(RETURN_DELAY).timeout
+	Net.return_to_lobby()
+
+
+func _setup_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.25, 0.25, 0.3)
+	env.ambient_light_energy = float(layout.get("ambient", 0.08))
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.05, 0.05, 0.06)
+	env.fog_density = float(layout.get("fog", 0.04))
+	env.glow_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
