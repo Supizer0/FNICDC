@@ -165,7 +165,8 @@ func _add_room(r: Dictionary) -> void:
 	var my := y + h / 2
 
 	_box(csg, Vector3(c.x, y - 0.05, c.y), Vector3(rect.size.x, 0.1, rect.size.y), floor_mat)
-	_box(csg, Vector3(c.x, y + h + 0.05, c.y), Vector3(rect.size.x, 0.1, rect.size.y), ceil_mat)
+	# The ceiling sits just under h, so it never covers the floor of a room above.
+	_box(csg, Vector3(c.x, y + h - 0.03, c.y), Vector3(rect.size.x, 0.04, rect.size.y), ceil_mat)
 	_box(csg, Vector3(c.x, my, rect.position.y + t / 2), Vector3(rect.size.x, h, t), wall_mat) # north
 	_box(csg, Vector3(c.x, my, rect.end.y - t / 2), Vector3(rect.size.x, h, t), wall_mat)      # south
 	_box(csg, Vector3(rect.position.x + t / 2, my, c.y), Vector3(t, h, rect.size.y), wall_mat) # west
