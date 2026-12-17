@@ -42,7 +42,7 @@ picks **Map 1/2/3** in the lobby, then the host starts the night.
 | Walkie | `scripts/autoload/walkie.gd` | Push-to-talk mic → 16 kHz PCM → other players, played through a radio filter. Off = you hear nothing and can't talk. |
 | One player's night | `scripts/game.gd` | Builds the map and wires up office, doors, cameras, power and enemies. |
 | Map → 3D | `scripts/map/map_builder.gd` | Turns `maps/mapN/layout.json` into greybox rooms, doorways, lights and props. |
-| Enemies | `scripts/map/enemy.gd` | Default "roamer" AI. New mechanics = new enemy types. |
+| Enemies | `scripts/map/enemy.gd`, `scripts/map/enemies/` | Default "roamer" AI plus one script per enemy with its own mechanics, described in [`docs/ENEMIES.md`](docs/ENEMIES.md). |
 
 ## Designing maps
 
@@ -57,7 +57,8 @@ python3 tools/render_map.py maps/map1/layout.json docs/map1_house.svg
 ```
 
 Map 1 is **The House**, a two-floor house whose office is the upstairs
-bathroom. The old placeholder pizzeria is kept in `maps/template/` as a reference.
+bathroom. Its enemies so far: **The Dwarf** (see [`docs/ENEMIES.md`](docs/ENEMIES.md)).
+The old placeholder pizzeria is kept in `maps/template/` as a reference.
 
 ## Tests
 
@@ -66,7 +67,8 @@ godot --headless --path . res://tests/smoke_test.tscn
 ```
 
 This checks every map layout for mistakes, builds the game and plays a
-sped-up night. `tests/net_test.gd` runs a host and two clients to check the
+sped-up night. `tests/dwarf_test.gd` plays through the Dwarf's
+window, door, flashlight and camera-light cases. `tests/net_test.gd` runs a host and two clients to check the
 shared clock.
 
 ## Exporting

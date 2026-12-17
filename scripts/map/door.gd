@@ -103,6 +103,16 @@ func build_wood(edge: Vector3, inward: Vector3, width: float, height: float, thi
 	leaf.material_override = wood
 	leaf.position = Vector3(-width / 2, height / 2, 0)
 	_pivot.add_child(leaf)
+	# Solid, so the open leaf blocks line of sight like the real door does.
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = bm.size
+	shape.shape = box
+	body.add_child(shape)
+	leaf.add_child(body)
 	for side in [-1.0, 1.0]:
 		var knob := MeshInstance3D.new()
 		var km := SphereMesh.new()

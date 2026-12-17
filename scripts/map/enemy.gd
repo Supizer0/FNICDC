@@ -16,6 +16,7 @@ signal attacked(enemy: Enemy)
 
 const TYPES := {
 	"roamer": "res://scripts/map/enemy.gd",
+	"dwarf": "res://scripts/map/enemies/dwarf.gd",
 }
 
 var def: Dictionary = {}
@@ -27,6 +28,7 @@ var ai_by_hour: Array = [0]
 var night_bonus := 0
 var move_interval := 5.0
 var active := true
+var height := 2.0 ## used to line the jumpscare up with the guard's eyes
 var _timer := 0.0
 
 
@@ -50,6 +52,7 @@ func setup(d: Dictionary, g: Node) -> void:
 	_build_visual(MapBuilder.to_color(d.get("color"), Color("6b4a8a")),
 		MapBuilder.to_color(d.get("eye_color"), Color("ffffff")),
 		float(d.get("height", 2.0)))
+	height = float(d.get("height", 2.0))
 	_place(0)
 
 

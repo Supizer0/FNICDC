@@ -19,6 +19,10 @@ var room_h: Dictionary = {}      ## id -> height
 var room_lights: Dictionary = {} ## id -> OmniLight3D
 var points: Dictionary = {}      ## id -> Vector3 (rooms, openings and "points")
 var doors: Dictionary = {}       ## opening id -> Door
+var leaves: Dictionary = {}      ## opening id -> decorative door leaf { node, closed, open }
+var sliders: Dictionary = {}     ## opening id -> sliding glass pane { node, closed, dir }
+var nav: Dictionary = {}         ## point id -> Array of linked point ids (enemy walkways)
+var stair_lines: Array = []      ## one PackedVector3Array per staircase (its walking line)
 var seat := Vector3.ZERO
 var root: Node3D
 var _room_csg: Dictionary = {}  ## id -> CSGCombiner3D (one mesh per room)
@@ -50,6 +54,9 @@ func build(layout: Dictionary, parent: Node3D) -> void:
 		points[pid] = to_point(pts[pid], 0.0)
 	for p in layout.get("props", []):
 		_add_prop(p)
+	for chain in layout.get("nav", []):
+		for i in range(1, chain.size()):
+			_link(str(chain[i - 1]), str(chain[i]))
 
 
 # --- Helpers usable from anywhere ---------------------------------------------
@@ -145,6 +152,10 @@ func _add_room(r: Dictionary) -> void:
 	var id: String = r["id"]
 	var csg := CSGCombiner3D.new()
 	csg.name = "Room_" + id
+	# Solid for line-of-sight checks (layer 1); clicks use layer 2.
+	csg.use_collision = true
+	csg.collision_layer = 1
+	csg.collision_mask = 0
 	_structure.add_child(csg)
 	_room_csg[id] = csg
 	var a: Array = r["rect"]
@@ -258,6 +269,10 @@ func _add_opening(op: Dictionary) -> void:
 			glass.material_override = gmat
 		glass.position = edge + Vector3(0, height / 2, 0)
 		root.add_child(glass)
+		if op.has("slide") and op.has("id"):
+			# "slide": the side the pane slides toward ("east"/"west"/"north"/"south").
+			sliders[op["id"]] = {"node": glass, "closed": glass.position,
+				"dir": _side_normal(str(op["slide"])) * -1.0}
 		_frame(edge, along_x, width, height)
 	if op.has("leaf"):
 		_add_leaf(op, edge, inward, along_x, width, height)
@@ -300,14 +315,22 @@ func _add_leaf(op: Dictionary, edge: Vector3, inward: Vector3, along_x: bool, wi
 	mi.material_override = material(op.get("leaf_material", "door" if _material_defs.has("door") else "#8a6a4a"), Color("8a6a4a"))
 	var tangent := Vector3.RIGHT if along_x else Vector3.BACK
 	var center := edge + Vector3(0, height / 2, 0)
-	if str(op["leaf"]) == "open":
-		var hinge := center + tangent * (width / 2)
-		mi.position = hinge + inward * (width / 2)
-		mi.rotation.y = 0.0 if not along_x else PI / 2
-	else:
-		mi.position = center
-		mi.rotation.y = 0.0 if along_x else PI / 2
+	var hinge := center + tangent * (width / 2)
+	var open_xf := Transform3D(Basis(Vector3.UP, 0.0 if not along_x else PI / 2), hinge + inward * (width / 2))
+	var closed_xf := Transform3D(Basis(Vector3.UP, 0.0 if along_x else PI / 2), center)
+	mi.transform = open_xf if str(op["leaf"]) == "open" else closed_xf
 	root.add_child(mi)
+	if op.has("id"):
+		leaves[op["id"]] = {"node": mi, "closed": closed_xf, "open": open_xf}
+	var body := StaticBody3D.new() # blocks line of sight
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = bm.size
+	shape.shape = box
+	body.add_child(shape)
+	mi.add_child(body)
 	var knob := MeshInstance3D.new()
 	var km := SphereMesh.new()
 	km.radius = 0.035
@@ -434,6 +457,13 @@ func _add_stairs(p: Dictionary) -> void:
 		mi.rotation.y = -deg_to_rad(at["heading"])
 		node.add_child(mi)
 	var nm := str(p.get("name", "stairs"))
+	var line := PackedVector3Array()
+	var count := maxi(2, ceili(total / 0.25))
+	for i in count + 1:
+		var at := _sample_at(samples, total * i / count)
+		var pos2: Vector2 = at["pos"]
+		line.append(Vector3(pos2.x, base + rise * float(i) / count, pos2.y))
+	stair_lines.append(line)
 	for k in [["_bottom", 0.0], ["_middle", 0.5], ["_top", 1.0]]:
 		var at := _sample_at(samples, clampf(total * k[1], 0.0, total))
 		var pos2: Vector2 = at["pos"]
@@ -483,6 +513,129 @@ func _sample_at(samples: Array, s: float) -> Dictionary:
 				"radius": b["radius"],
 			}
 	return samples[-1]
+
+
+# --- Things enemies can change ------------------------------------------------
+
+## Swings a decorative door leaf open or shut.
+func set_leaf(id: String, open: bool) -> void:
+	if leaves.has(id):
+		var l: Dictionary = leaves[id]
+		(l["node"] as Node3D).transform = l["open"] if open else l["closed"]
+
+
+## Slides a sliding glass door open by `amount` metres (0 = shut).
+func set_slide(id: String, amount: float) -> void:
+	if sliders.has(id):
+		var s: Dictionary = sliders[id]
+		(s["node"] as Node3D).position = s["closed"] + (s["dir"] as Vector3) * amount
+
+
+# --- Enemy walkways ("nav") ---------------------------------------------------
+# "nav": [["a", "b", "c"], ...] links points in chains. Enemies walk between
+# linked points in straight lines; a link between two points on a staircase
+# follows the steps.
+
+func _link(a: String, b: String) -> void:
+	if not points.has(a) or not points.has(b):
+		push_warning("nav: unknown point %s or %s" % [a, b])
+		return
+	if not nav.has(a): nav[a] = []
+	if not nav.has(b): nav[b] = []
+	if not nav[a].has(b): nav[a].append(b)
+	if not nav[b].has(a): nav[b].append(a)
+
+
+## Shortest chain of point ids from a to b (empty if there is no way).
+func nav_route(a: String, b: String) -> Array[String]:
+	var out: Array[String] = []
+	if not nav.has(a) or not nav.has(b):
+		return out
+	var dist := {a: 0.0}
+	var prev := {}
+	var open := [a]
+	while not open.is_empty():
+		var best := 0
+		for i in open.size():
+			if dist[open[i]] < dist[open[best]]:
+				best = i
+		var cur: String = open.pop_at(best)
+		if cur == b:
+			break
+		for nb: String in nav[cur]:
+			var d: float = dist[cur] + _leg_length(cur, nb)
+			if not dist.has(nb) or d < dist[nb]:
+				dist[nb] = d
+				prev[nb] = cur
+				open.append(nb)
+	if not dist.has(b):
+		return out
+	var cur := b
+	while cur != a:
+		out.push_front(cur)
+		cur = prev[cur]
+	out.push_front(a)
+	return out
+
+
+## The walking line of a route: { "points": [Vector3], "nodes": [id or ""] }.
+func nav_path(route: Array[String]) -> Dictionary:
+	var pts: Array[Vector3] = []
+	var nodes: Array[String] = []
+	for i in route.size():
+		if i > 0:
+			for q in _stair_between(points[route[i - 1]], points[route[i]]):
+				pts.append(q)
+				nodes.append("")
+		pts.append(points[route[i]])
+		nodes.append(route[i])
+	return {"points": pts, "nodes": nodes}
+
+
+func route_length(route: Array[String]) -> float:
+	var total := 0.0
+	for i in range(1, route.size()):
+		total += _leg_length(route[i - 1], route[i])
+	return total
+
+
+func _leg_length(a: String, b: String) -> float:
+	var total := 0.0
+	var last: Vector3 = points[a]
+	for q in _stair_between(points[a], points[b]) + [points[b]]:
+		total += last.distance_to(q)
+		last = q
+	return total
+
+
+## The stair samples strictly between two points that both lie on a staircase.
+func _stair_between(a: Vector3, b: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for line: PackedVector3Array in stair_lines:
+		var ia := _nearest_on(line, a)
+		var ib := _nearest_on(line, b)
+		if ia < 0 or ib < 0:
+			continue
+		if ia == ib:
+			return out
+		var stepi := 1 if ib > ia else -1
+		var i := ia + stepi
+		while i != ib:
+			out.append(line[i])
+			i += stepi
+		return out
+	return out
+
+
+func _nearest_on(line: PackedVector3Array, p: Vector3) -> int:
+	var best := -1
+	var best_d := 0.35
+	for i in line.size():
+		var d := line[i].distance_to(p)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
 
 
 # --- Props -------------------------------------------------------------------

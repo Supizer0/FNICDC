@@ -36,6 +36,33 @@ static func thud() -> AudioStreamWAV:
 	return _wav(s)
 
 
+## One heavy running footstep.
+static func footstep() -> AudioStreamWAV:
+	var n := int(RATE * 0.14)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		s[i] = (sin(TAU * 80.0 * t) * 0.8 + randf_range(-0.45, 0.45)) * exp(-t * 38.0)
+	return _wav(s)
+
+
+## A fist hammering a door or window.
+static func bang() -> AudioStreamWAV:
+	var n := int(RATE * 0.9)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for hit in [0.0, 0.22, 0.44]:
+			var u: float = t - hit
+			if u >= 0.0:
+				v += (sin(TAU * 62.0 * u) + randf_range(-0.5, 0.5) * exp(-u * 60.0)) * exp(-u * 16.0)
+		s[i] = clampf(v, -1.0, 1.0)
+	return _wav(s)
+
+
 static func creak() -> AudioStreamWAV:
 	var n := int(RATE * 0.7)
 	var s := PackedFloat32Array()

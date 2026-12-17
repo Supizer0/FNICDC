@@ -46,6 +46,10 @@ func setup(office: Dictionary, floor_y := 0.0) -> void:
 	flashlight.light_energy = 0.0
 	flashlight.shadow_enabled = true
 	camera.add_child(flashlight)
+	# Sounds are heard from the guard's head, even while watching a camera.
+	var ear := AudioListener3D.new()
+	camera.add_child(ear)
+	ear.make_current.call_deferred()
 	_apply()
 
 

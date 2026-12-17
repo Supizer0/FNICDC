@@ -82,6 +82,13 @@ func is_light_on() -> bool:
 	return _light_on
 
 
+## The lamp that is lit right now, or null.
+func current_light() -> SpotLight3D:
+	if not (is_open and _light_on) or cams.is_empty():
+		return null
+	return cams[current]["light"]
+
+
 func close() -> void:
 	if not is_open:
 		return

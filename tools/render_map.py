@@ -182,8 +182,29 @@ def main():
         s.append(f'<line x1="{a}" y1="{b}" x2="{a + 30*math.sin(facing)}" y2="{b - 30*math.cos(facing)}" stroke="#4da3ff" stroke-width="3"/>')
         s.append(f'<circle cx="{a}" cy="{b}" r="8" fill="#4da3ff"/><text x="{a}" y="{b+22}" fill="#4da3ff" text-anchor="middle">YOU</text>')
 
+    # Enemy walkways ("nav"): thin dotted lines between linked points.
+    for chain in L.get("nav", []):
+        for n in range(len(chain) - 1):
+            if chain[n] in points and chain[n + 1] in points:
+                (x1, z1, l1), (x2, z2, l2) = points[chain[n]], points[chain[n + 1]]
+                if l1 != l2:
+                    continue # floor change (stairs): drawn by the staircase itself
+                a1, b1 = px(x1, z1, l1); a2, b2 = px(x2, z2, l2)
+                s.append(f'<line x1="{a1}" y1="{b1}" x2="{a2}" y2="{b2}" stroke="#9a9aa8" stroke-width="1.5" stroke-dasharray="2 4"/>')
+
     for i, e in enumerate(L.get("enemies", [])):
         col = ENEMY_COLORS[i % len(ENEMY_COLORS)]
+        # Enemies with named spots (e.g. the Dwarf): mark and label each spot.
+        for key, pid in e.get("spots", {}).items():
+            if pid in points:
+                x, z, lv = points[pid]
+                a, b = px(x, z, lv)
+                s.append(f'<rect x="{a-5}" y="{b-5}" width="10" height="10" fill="{col}"/>'
+                         f'<text x="{a+8}" y="{b-6}" fill="{col}" font-size="10">{escape(key)}</text>')
+        if "spots" in e and not e.get("route"):
+            s.append(f'<text x="10" y="{H - 14 - 22*i}" fill="{col}" font-size="13">■ {escape(e.get("name", e.get("id","")))} '
+                     f'({escape(e.get("type",""))}): {escape(", ".join(e["spots"].keys()))}</text>')
+            continue
         route = [points[p] for p in e.get("route", []) if p in points]
         off = i * 0.2
         for n in range(len(route) - 1):

@@ -110,6 +110,48 @@ func get_seat() -> Vector3:
 	return office.global_position
 
 
+## True if a held light (the flashlight, or the camera light on the monitor)
+## shines on p with nothing solid in between.
+func is_lit(p: Vector3) -> bool:
+	var spots: Array[SpotLight3D] = []
+	if office.flashlight.light_energy > 0.0:
+		spots.append(office.flashlight)
+	var cam_light := cams.current_light()
+	if cam_light != null:
+		spots.append(cam_light)
+	for l in spots:
+		var v := p - l.global_position
+		if v.length() > l.spot_range or v.length() < 0.05:
+			continue
+		if rad_to_deg((-l.global_basis.z).angle_to(v)) > l.spot_angle:
+			continue
+		if line_clear(l.global_position, p):
+			return true
+	return false
+
+
+## No wall, closed decorative door or closed office door/window between a and b.
+func line_clear(a: Vector3, b: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | 2)
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return true
+		var body: Object = hit["collider"]
+		if body is CollisionObject3D and (body as CollisionObject3D).collision_layer == 2:
+			var d: Door = builder.doors.get(body.get_meta("door_id", ""))
+			var blocks: bool = d != null and d.closed and str(body.get_meta("action", "")) == "door" \
+				and d.style in ["wood", "awning"]
+			if not blocks:
+				skip.append(hit["rid"])
+				continue
+		return false
+	return true
+
+
 func is_door_closed(id: String) -> bool:
 	var d: Door = builder.doors.get(id)
 	return d != null and d.closed
@@ -293,7 +335,8 @@ func _on_enemy_attack(enemy: Enemy) -> void:
 		e.active = false
 	# Jumpscare: the enemy appears right in front of your face.
 	var cam := office.camera
-	enemy.global_position = cam.global_position - cam.global_basis.z * 0.9 - Vector3(0, 1.6, 0)
+	var dist := clampf(enemy.height * 0.45, 0.5, 0.9)
+	enemy.global_position = cam.global_position - cam.global_basis.z * dist - Vector3(0, enemy.height * 0.84, 0)
 	enemy.look_at(Vector3(cam.global_position.x, enemy.global_position.y, cam.global_position.z), Vector3.UP)
 	_scream.play()
 	hud.flash(Color(1, 0, 0, 0.6))

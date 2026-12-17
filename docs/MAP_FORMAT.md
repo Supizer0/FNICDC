@@ -74,7 +74,11 @@ from world space, so they line up across walls and rooms.
 - The opening's `id` can also be used as a point in enemy routes.
 - With **one** room it's an opening to the outside: a window (`"sill": 0.9`),
   a front door, or a sliding door. `"glass": true` adds a pane and frame.
-- `"leaf": "closed"` / `"open"` adds a decorative (non-player) door.
+- `"leaf": "closed"` / `"open"` adds a decorative (non-player) door. Enemies
+  can swing it (the Dwarf opens the downstairs bathroom door), and it blocks
+  the view while shut.
+- `"slide": "west"` (with `"glass": true`) makes the pane a sliding door that
+  enemies can push open toward that side.
 - The opening starts at the higher of the two rooms' floors, so a
   stairwell-to-upstairs-hallway opening is automatically on the upper floor.
 
@@ -137,6 +141,21 @@ Drawn like a turtle walking: start point, heading, then straight runs and turns.
 `heading` is a compass direction; positive `turn` = clockwise. This creates
 the points `stairs_bottom`, `stairs_middle` and `stairs_top` for enemy routes.
 
+## nav (enemy walkways)
+
+```json
+"nav": [
+  ["dwarf_inside", "corridor_back", "corridor_mid", "stairs_entry", "stairs_peek", "stairs_landing", "office_door_out"],
+  ["corridor_back", "kitchen_door", "kitchen_hide"]
+]
+```
+
+Each list is a chain of linked points (rooms, openings or `points`). Enemies
+that path-find (like the Dwarf) walk between linked points in straight lines
+and take the shortest way. A link between two points that both lie on a
+staircase follows the steps. Walls are not checked, so link points that can
+see each other.
+
 ## power
 
 `{ "enabled": true, "start": 100, "drain_per_usage": 0.1 }`: % lost per second
@@ -159,5 +178,6 @@ When power hits 0, doors open, lights die, and something comes for you.
 - At the last step it tries `attack_door`: closed → it goes back to route
   step `retreat_to`; open → jumpscare.
 - `type` picks the behaviour script (see `Enemy.TYPES` in `scripts/map/enemy.gd`).
+  Enemies with their own mechanics are described in [ENEMIES.md](ENEMIES.md).
   New mechanics (vents, music boxes, enemies that only move when watched, ...)
   are new types.
