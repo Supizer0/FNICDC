@@ -93,7 +93,11 @@ func _new_game() -> void:
 	game = load("res://scenes/game.tscn").instantiate()
 	add_child(game)
 	await _wait(0.3)
-	dwarf = game.enemies[0]
+	for e in game.enemies:
+		if e.def.get("type") == "dwarf":
+			dwarf = e
+		else:
+			e.active = false # only the Dwarf in this test
 	dwarf.move_interval = 9999.0 # no random moves during the checks
 
 

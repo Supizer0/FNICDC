@@ -63,6 +63,41 @@ static func bang() -> AudioStreamWAV:
 	return _wav(s)
 
 
+## A glass bottle set down on a table.
+static func clink() -> AudioStreamWAV:
+	var n := int(RATE * 0.5)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var v := (sin(TAU * 2350.0 * t) * 0.5 + sin(TAU * 3720.0 * t) * 0.3) * exp(-t * 9.0)
+		var u := t - 0.07 # a second, softer touch
+		if u > 0.0:
+			v += sin(TAU * 2410.0 * u) * 0.3 * exp(-u * 12.0)
+		v += randf_range(-0.3, 0.3) * exp(-t * 120.0) # the knock
+		s[i] = clampf(v, -1.0, 1.0)
+	return _wav(s)
+
+
+## One slow snore (breath in rumbling, breath out), looping.
+static func snore() -> AudioStreamWAV:
+	var n := int(RATE * 3.2)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var env := 0.0
+		if t < 1.3:
+			env = sin(PI * t / 1.3) # rumble in
+		elif t > 1.6 and t < 2.6:
+			env = sin(PI * (t - 1.6) / 1.0) * 0.35 # breath out
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.08
+		var rumble := 1.0 + 0.8 * sin(TAU * 32.0 * t) if t < 1.3 else 1.0
+		s[i] = clampf(lp * env * rumble * 2.2, -1.0, 1.0)
+	return _wav(s, true)
+
+
 static func creak() -> AudioStreamWAV:
 	var n := int(RATE * 0.7)
 	var s := PackedFloat32Array()

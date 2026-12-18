@@ -57,7 +57,7 @@ python3 tools/render_map.py maps/map1/layout.json docs/map1_house.svg
 ```
 
 Map 1 is **The House**, a two-floor house whose office is the upstairs
-bathroom. Its enemies so far: **The Dwarf** (see [`docs/ENEMIES.md`](docs/ENEMIES.md)).
+bathroom. Its enemies so far: **The Dwarf** and **The Drunk** (see [`docs/ENEMIES.md`](docs/ENEMIES.md)).
 The old placeholder pizzeria is kept in `maps/template/` as a reference.
 
 ## Tests
@@ -68,7 +68,8 @@ godot --headless --path . res://tests/smoke_test.tscn
 
 This checks every map layout for mistakes, builds the game and plays a
 sped-up night. `tests/dwarf_test.gd` plays through the Dwarf's
-window, door, flashlight and camera-light cases. `tests/net_test.gd` runs a host and two clients to check the
+window, door, flashlight and camera-light cases, and `tests/drunk_test.gd` the
+Drunk's bottles, watching and running. `tests/net_test.gd` runs a host and two clients to check the
 shared clock.
 
 ## Exporting

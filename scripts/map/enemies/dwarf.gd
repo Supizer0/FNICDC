@@ -1,4 +1,4 @@
-extends Enemy
+extends Walker
 ## The Dwarf (map 1). Starts outside the sliding door and picks one of two ways in:
 ##
 ##  CLIMB: walks to the wall and climbs toward the bathroom window. While he
@@ -26,27 +26,14 @@ var door_id := "office_door"
 var window_id := "office_window"
 var slide_id := "sliding_door"
 var wc_leaf := "wc_door"
-var spots := {}
 
-var _path: Array[Vector3] = []
-var _nodes: Array[String] = []
-var _seg := 0
-var _speed := 1.0
-var _sneaking := false
-var _rushing := false
 var _climbing := false
-var _arrive := Callable()
-var _last_node := ""
 var _open_time := 0.0
 var _block_time := 0.0
 var _stun := 0.0
-var _step_timer := 0.0
-var _phase := 0.0
 var _legs: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 var _body: Node3D
-var _steps: AudioStreamPlayer3D
-var _bang: AudioStreamPlayer3D
 
 
 func setup(d: Dictionary, g: Node) -> void:
@@ -67,18 +54,6 @@ func setup(d: Dictionary, g: Node) -> void:
 	_steps = _sound_player(AudioGen.footstep(), 4.0, 3.0)
 	_bang = _sound_player(AudioGen.bang(), 6.0, 4.0)
 	_reset()
-
-
-func _spot(key: String) -> String:
-	return str(spots.get(key, key))
-
-
-func _pt(key: String) -> Vector3:
-	return game.get_point(_spot(key))
-
-
-func _num(key: String, fallback: float) -> float:
-	return float(def.get(key, fallback))
 
 
 # --- Main loop ----------------------------------------------------------------
@@ -275,74 +250,6 @@ func _rush_from_here() -> void:
 
 # --- Moving -------------------------------------------------------------------
 
-func _follow(route: Array[String], speed: float, sneak: bool, rush: bool, arrive: Callable) -> void:
-	if route.is_empty():
-		push_warning("Dwarf: no walkway for this move")
-		_reset()
-		return
-	var line: Dictionary = game.builder.nav_path(route)
-	var pts: Array[Vector3] = line["points"]
-	pts[0] = position
-	_start(pts, line["nodes"], speed, sneak, rush, arrive)
-
-
-func _walk(pts: Array[Vector3], speed: float, sneak: bool, rush: bool, arrive: Callable) -> void:
-	var nodes: Array[String] = []
-	nodes.resize(pts.size())
-	nodes.fill("")
-	_start(pts, nodes, speed, sneak, rush, arrive)
-
-
-func _start(pts: Array[Vector3], nodes: Array[String], speed: float, sneak: bool, rush: bool,
-		arrive: Callable) -> void:
-	_path = pts
-	_nodes = nodes
-	_seg = 0
-	_speed = speed
-	_sneaking = sneak
-	_rushing = rush
-	_arrive = arrive
-	_step_timer = 0.0
-	state = S.MOVE
-
-
-func _advance(delta: float) -> void:
-	var left := _speed * delta
-	while left > 0.0 and _seg < _path.size() - 1:
-		var target := _path[_seg + 1]
-		var to := target - position
-		var d := to.length()
-		if not _climbing:
-			_face(to)
-		if d <= left:
-			position = target
-			left -= d
-			_seg += 1
-			var n := _nodes[_seg]
-			if n != "":
-				moved.emit(_last_node, n)
-				_last_node = n
-		else:
-			position += to / d * left
-			left = 0.0
-	_phase += _speed * delta * 7.0
-	if _rushing:
-		_step_timer -= delta
-		if _step_timer <= 0.0:
-			_step_timer = 0.85 / _speed
-			_steps.pitch_scale = randf_range(0.85, 1.1)
-			_steps.play()
-	if _seg >= _path.size() - 1:
-		_path.clear()
-		_rushing = false
-		_sneaking = false
-		state = S.WAIT
-		var cb := _arrive
-		_arrive = Callable()
-		if cb.is_valid():
-			cb.call()
-
-
 func _set_state(s: S, spot_key: String) -> void:
 	state = s
 	_timer = 0.0
@@ -380,29 +287,25 @@ func _reset() -> void:
 	_timer = 0.0
 
 
-func _face(dir: Vector3) -> void:
-	dir.y = 0.0
-	if dir.length() > 0.01:
-		look_at(global_position + dir, Vector3.UP)
+func _move_began() -> void:
+	state = S.MOVE
+
+
+func _move_ended() -> void:
+	state = S.WAIT
+
+
+func _faces_path() -> bool:
+	return not _climbing
 
 
 # --- Looks and sounds ---------------------------------------------------------
 
-func _sound_player(stream: AudioStream, unit: float, db: float) -> AudioStreamPlayer3D:
-	var p := AudioStreamPlayer3D.new()
-	p.stream = stream
-	p.unit_size = unit
-	p.volume_db = db
-	p.position.y = 0.4
-	add_child(p)
-	return p
-
-
 func _animate(delta: float) -> void:
 	if _body == null:
 		return
-	var moving := state == S.MOVE
-	var swing := sin(_phase) * (0.7 if _rushing else 0.4) if moving else 0.0
+	var walking := state == S.MOVE
+	var swing := sin(_phase) * (0.7 if _rushing else 0.4) if walking else 0.0
 	if _climbing and state in [S.MOVE, S.LEGS, S.WINDOW]:
 		# Arms up, legs scrabbling against the wall.
 		_phase += delta * (6.0 if state == S.MOVE else 1.5)
@@ -461,44 +364,3 @@ func _build_dwarf() -> void:
 	_part(_body, _box(Vector3(0.2, 0.014, 0.13)), black, Vector3(0, 0.835, -0.15))
 	var logo := _part(_body, _cyl(0.034, 0.006), white, Vector3(0, 0.895, -0.112))
 	logo.rotation.x = deg_to_rad(-62)
-
-
-func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
-
-
-func _cyl(r: float, h: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = r
-	m.bottom_radius = r
-	m.height = h
-	return m
-
-
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = h
-	return m
-
-
-func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	return m
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = size
-	return m
-
-
-func current_point() -> String:
-	return _last_node

@@ -83,3 +83,41 @@ bathroom and on the stairs he waits there until a roll succeeds.
 - `spots` name the `points` he uses. Kitchen, bathroom, stairs and door are
   joined by the map's `nav` walkways, and that's how he finds his way
   between them.
+
+---
+
+## The Drunk (map 1, `"type": "drunk"`)
+
+A heavy, bald man in a stained white tank top and dark jeans. No face.
+A **camera enemy**: he only moves on while the monitor is *not* showing
+his room (CAM 1-1, living room). Watching him freezes him, even in the dark;
+you only need the light to see how far along he is.
+
+| Phase | What you see on CAM 1-1 |
+| --- | --- |
+| Drinking | Sitting on the chair at the small round table, in front of the couch. Each step adds a bottle to the table (you may hear a faint clink). |
+| Asleep (last warning) | After `bottles_to_sleep` (4) bottles he is passed out on the couch, snoring. |
+| Running | His next step: he gets up and runs through the corridor and up the stairs to your door (loud footsteps). |
+
+- Every `move_interval` seconds he rolls against his AI level, but only if
+  CAM 1-1 is not on screen at that moment.
+- **At your door**: shut → he bangs on it and everything resets (bottles
+  gone, back on the chair); open → you die.
+- Once he is running, watching no longer stops him. Close the door.
+
+### Settings
+
+```json
+{ "id": "drunk", "name": "The Drunk", "type": "drunk",
+  "ai_by_hour": [0, 2, 4, 6, 8, 10], "night_bonus": 2, "move_interval": 6.0,
+  "door": "office_door", "watch_room": "living_room", "bottles_to_sleep": 4,
+  "table": [3.8, 0.64, 1.9], "seat_height": 0.45, "couch_height": 0.5,
+  "rush_speed": 3.0,
+  "spots": { "chair": "drunk_chair", "couch": "drunk_couch",
+             "wake": "drunk_wake", "door": "office_door_out" } }
+```
+
+- `watch_room`: the room whose camera freezes him.
+- `table`: where the bottles go (top of the table). `couch`: his feet when
+  lying down. `wake`: where he gets up from the couch to run.
+- `rush_speed` grows by 0.05 m/s per AI level.

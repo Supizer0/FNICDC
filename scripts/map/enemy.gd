@@ -17,6 +17,7 @@ signal attacked(enemy: Enemy)
 const TYPES := {
 	"roamer": "res://scripts/map/enemy.gd",
 	"dwarf": "res://scripts/map/enemies/dwarf.gd",
+	"drunk": "res://scripts/map/enemies/drunk.gd",
 }
 
 var def: Dictionary = {}

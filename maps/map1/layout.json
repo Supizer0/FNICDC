@@ -73,7 +73,10 @@
     "wc_hide": [4.5, 0, 5.6],
     "corridor_front": [3.0, 0, 4.1],
     "stairs_peek": [4.0, 2.86, 7.1],
-    "hall_landing": [3.0, 3, 7.1]
+    "hall_landing": [3.0, 3, 7.1],
+    "drunk_chair": [3.8, 0, 2.62],
+    "drunk_couch": [3.15, 0, 0.72],
+    "drunk_wake": [2.6, 0, 1.35]
   },
 
   "cameras": [
@@ -94,9 +97,9 @@
     { "name": "couch_arm_r", "type": "box", "pos": [5.05, 0.4, 0.7],  "size": [0.2, 0.8, 0.85], "color": "#c4af8e" },
     { "name": "table_top",   "type": "cylinder", "pos": [3.8, 0.62, 1.9], "radius": 0.4, "height": 0.04, "material": "wood" },
     { "name": "table_leg",   "type": "cylinder", "pos": [3.8, 0.3, 1.9],  "radius": 0.05, "height": 0.6, "material": "wood" },
-    { "name": "chair_seat",  "type": "box", "pos": [4.6, 0.22, 2.3], "size": [0.45, 0.06, 0.45], "material": "wood" },
-    { "name": "chair_back",  "type": "box", "pos": [4.6, 0.5, 2.5],  "size": [0.45, 0.55, 0.05], "material": "wood" },
-    { "name": "chair_base",  "type": "box", "pos": [4.6, 0.1, 2.3],  "size": [0.4, 0.2, 0.4], "material": "wood" },
+    { "name": "chair_seat",  "type": "box", "pos": [3.8, 0.42, 2.62], "size": [0.45, 0.06, 0.45], "material": "wood" },
+    { "name": "chair_back",  "type": "box", "pos": [3.8, 0.72, 2.87], "size": [0.45, 0.55, 0.05], "material": "wood" },
+    { "name": "chair_base",  "type": "box", "pos": [3.8, 0.2, 2.62],  "size": [0.4, 0.4, 0.4], "material": "wood" },
     { "name": "tv_stand",    "type": "box", "pos": [5.6, 0.25, 3.15], "size": [1.4, 0.5, 0.4], "color": "#2a2522" },
     { "name": "tv",          "type": "box", "pos": [5.6, 0.9, 3.3],  "size": [1.2, 0.7, 0.06], "color": "#0b0c10", "emission": 0.05 },
 
@@ -157,7 +160,8 @@
   "nav": [
     ["dwarf_inside", "corridor_back", "corridor_mid", "corridor_front", "stairs_entry", "stairs_peek", "stairs_landing", "hall_landing", "office_door_out"],
     ["corridor_back", "kitchen_door", "kitchen_hide"],
-    ["corridor_mid", "wc_door", "wc_hide"]
+    ["corridor_mid", "wc_door", "wc_hide"],
+    ["drunk_wake", "living_arch", "corridor_front"]
   ],
   "enemies": [
     {
@@ -199,6 +203,22 @@
       "window_block_time": 3.0,
       "window_enter_time": 8.0,
       "slide_open": 0.45
+    },
+    {
+      "id": "drunk",
+      "name": "The Drunk",
+      "type": "drunk",
+      "ai_by_hour": [0, 2, 4, 6, 8, 10],
+      "night_bonus": 2,
+      "move_interval": 6.0,
+      "door": "office_door",
+      "watch_room": "living_room",
+      "bottles_to_sleep": 4,
+      "table": [3.8, 0.64, 1.9],
+      "seat_height": 0.45,
+      "couch_height": 0.5,
+      "rush_speed": 3.0,
+      "spots": { "chair": "drunk_chair", "couch": "drunk_couch", "wake": "drunk_wake", "door": "office_door_out" }
     }
   ]
 }

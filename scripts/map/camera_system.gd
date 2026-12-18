@@ -169,8 +169,8 @@ func _build_ui(builder: MapBuilder, office_room: String, defs: Array) -> void:
 
 	var panel := Panel.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	panel.offset_left = -560
-	panel.offset_top = -320
+	panel.offset_left = -400
+	panel.offset_top = -240
 	panel.offset_right = -20
 	panel.offset_bottom = -20
 	panel.self_modulate = Color(0, 0, 0, 0.6)
@@ -190,10 +190,10 @@ func _build_ui(builder: MapBuilder, office_room: String, defs: Array) -> void:
 	light_btn.text = "LIGHT  (hold F / right-click)"
 	light_btn.focus_mode = Control.FOCUS_NONE
 	light_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	light_btn.offset_left = -560
-	light_btn.offset_right = -320
-	light_btn.offset_top = -366
-	light_btn.offset_bottom = -330
+	light_btn.offset_left = -400
+	light_btn.offset_right = -160
+	light_btn.offset_top = -282
+	light_btn.offset_bottom = -248
 	light_btn.button_down.connect(func() -> void: light_button_held = true)
 	light_btn.button_up.connect(func() -> void: light_button_held = false)
 	_ui.add_child(light_btn)
